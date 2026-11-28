@@ -6,7 +6,8 @@ const rateLimit = require("express-rate-limit");
 const app = express();
 app.set("trust proxy", 1);
 app.use(express.json({limit:"100kb"}));
-const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.DATABASE_URL.includes("render.com") ? { rejectUnauthorized:false } : undefined });
+const dbUrl=process.env.DATABASE_URL||"";
+const pool = new Pool(dbUrl ? { connectionString:dbUrl, ssl:dbUrl.includes("render.com") ? { rejectUnauthorized:false } : undefined } : {});
 const allowedOrigin = process.env.FRONTEND_ORIGIN || "";
 app.use((req,res,next)=>{
   const origin=req.headers.origin;
@@ -46,7 +47,7 @@ async function auth(req,res,next){
   req.user=result.rows[0];req.token=token;next();
  }catch(e){next(e)}
 }
-app.get("/api/health",(req,res)=>res.json({ok:true}));
+app.get("/api/health",(req,res)=>res.status(dbUrl?200:503).json({ok:!!dbUrl,database:!!dbUrl}));
 app.post("/api/register",authLimit,async(req,res,next)=>{
  try{
   const username=String(req.body.username||"").trim();
@@ -89,4 +90,4 @@ app.post("/api/logout",auth,async(req,res,next)=>{
 });
 app.use((err,req,res,next)=>{console.error(err);res.status(500).json({error:"Une erreur est survenue. Réessaie plus tard."})});
 const port=process.env.PORT||3000;
-init().then(()=>app.listen(port,"0.0.0.0",()=>console.log("API prête sur "+port))).catch(e=>{console.error(e);process.exit(1)});
+(dbUrl?init():Promise.resolve()).then(()=>app.listen(port,"0.0.0.0",()=>console.log("API prête sur "+port))).catch(e=>{console.error(e);process.exit(1)});
