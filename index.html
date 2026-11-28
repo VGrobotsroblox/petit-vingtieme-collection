@@ -90,8 +90,25 @@ main{max-width:1060px;margin:30px auto;padding:0 16px}.view.hidden{display:none}
 @media(max-width:420px){.layout-choice-options{grid-template-columns:1fr}.layout-choice-options button{min-height:82px}}
 
 .issue-filters{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;width:100%;margin:12px 0 5px}.issue-filters button{border:1px solid #c9bea9;background:#f7f2e7;color:#344138;padding:8px 15px;border-radius:20px;cursor:pointer;font:600 12px Arial,sans-serif;transition:background .15s,border-color .15s}.issue-filters button.active{background:#17251f;color:#fff;border-color:#17251f}.issue-filters button:hover{border-color:#c49b52}
+
+.account-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;font:12px Arial,sans-serif;color:#d7ded8}
+.account-bar button{background:#f1e8d5;color:#17251f;border:1px solid #c49b52;border-radius:4px;padding:8px 12px;font-weight:700;cursor:pointer}
+.account-modal{position:fixed;inset:0;z-index:11000;background:#101a16dd;display:flex;align-items:center;justify-content:center;padding:18px}
+.account-modal[hidden]{display:none}
+.account-panel{position:relative;width:min(440px,100%);background:#fffdf6;border:1px solid #c49b52;border-radius:12px;padding:28px;box-shadow:0 20px 60px #0005;font-family:Arial,sans-serif}
+.account-panel h2{font:500 27px Georgia,serif;margin:12px 0}
+.account-panel p{font-size:13px;line-height:1.5;color:#626d64}
+.account-panel form label{display:block;font-size:12px;font-weight:700;margin:14px 0}
+.account-panel input{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #bdb29e;border-radius:5px;font:15px Arial}
+.account-panel form button,.account-panel #accountLogout{width:100%;padding:12px;background:#17251f;color:white;border:0;border-radius:5px;font-weight:700;cursor:pointer}
+.account-close{position:absolute;right:13px;top:10px;border:0;background:transparent;font-size:27px;cursor:pointer;color:#526057}
+.account-switch{text-align:center}
+.account-switch button{border:0;background:transparent;color:#8b5145;text-decoration:underline;cursor:pointer;font-weight:700}
+.account-message{min-height:18px;color:#8b382f!important}
+.account-panel small{display:block;margin-top:14px;font-size:11px;line-height:1.5;color:#747b72}
+@media(max-width:600px){.account-panel{padding:22px}}
 </style></head><body>
-<div class="layout-choice" id="layoutChoice" hidden><div class="layout-choice-panel"><div class="brand">LE PETIT VINGTIÈME</div><h2>Comment veux-tu consulter ta collection ?</h2><p>Choisis la présentation qui te convient. Tu pourras changer de version plus tard.</p><div class="layout-choice-options"><button type="button" data-layout-choice="phone"><strong>Version téléphone</strong><span>3 cases par ligne</span></button><button type="button" data-layout-choice="pc"><strong>Version PC</strong><span>5 cases par ligne</span></button></div></div></div><header><div class="brand">Collection historique</div><h1>Le Petit Vingtième</h1><div class="sub">Collection complète · 1928 à 1940</div><div class="collection-total">Mes exemplaires : <strong id="ownedCount">0</strong> / 599</div><nav><button class="active" data-view="home">Accueil</button><button data-view="collection">Ma collection</button><button data-view="owned">Ce que j’ai</button><button data-view="info">Informations</button></nav><button class="layout-change" id="changeLayout" type="button">Changer de version</button></header>
+<div class="layout-choice" id="layoutChoice" hidden><div class="layout-choice-panel"><div class="brand">LE PETIT VINGTIÈME</div><h2>Comment veux-tu consulter ta collection ?</h2><p>Choisis la présentation qui te convient. Tu pourras changer de version plus tard.</p><div class="layout-choice-options"><button type="button" data-layout-choice="phone"><strong>Version téléphone</strong><span>3 cases par ligne</span></button><button type="button" data-layout-choice="pc"><strong>Version PC</strong><span>5 cases par ligne</span></button></div></div></div><header><div class="brand">Collection historique</div><h1>Le Petit Vingtième</h1><div class="sub">Collection complète · 1928 à 1940</div><div class="collection-total">Mes exemplaires : <strong id="ownedCount">0</strong> / 599</div><nav><button class="active" data-view="home">Accueil</button><button data-view="collection">Ma collection</button><button data-view="owned">Ce que j’ai</button><button data-view="info">Informations</button></nav><div class="account-bar"><span id="accountStatus">Mode invité</span><button id="accountOpen" type="button">Connexion / Inscription</button></div><button class="layout-change" id="changeLayout" type="button">Changer de version</button></header>
 <main>
 <section class="view" id="home"><div class="welcome"><h2>Bienvenue dans ta collection</h2><p>Retrouve les différentes années du journal <em>Le Petit Vingtième</em> dans un livre interactif. Chaque année présente tous les numéros recensés. Les reproductions qui ne sont pas encore vérifiées ne sont pas inventées.</p><button class="open-book" id="openBook">Ouvrir ma collection →</button></div></section>
 <section class="view hidden" id="collection"><div class="book-wrap"><article class="book" id="book"><div class="page" id="bookPage">
@@ -115,6 +132,7 @@ main{max-width:1060px;margin:30px auto;padding:0 16px}.view.hidden{display:none}
  <p class="info-footnote">Le prix moyen est calculé uniquement avec les prix que tu as saisis. L’évolution mensuelle compte les éditions encore dans ta collection, selon leur date d’ajout ; les ajouts supprimés ne sont pas conservés dans l’historique. Les données restent enregistrées sur cet appareil.</p>
 </section>
 </main>
+<div class="account-modal" id="accountModal" hidden><div class="account-panel"><button type="button" class="account-close" id="accountClose" aria-label="Fermer">×</button><div class="brand">LE PETIT VINGTIÈME</div><h2 id="accountTitle">Ton compte</h2><p id="accountDescription">Crée un compte pour retrouver ta collection sur tes appareils.</p><form id="accountForm"><label>Nom d’utilisateur<input id="accountUsername" autocomplete="username" minlength="3" maxlength="24" required></label><label>Mot de passe<input id="accountPassword" type="password" autocomplete="current-password" minlength="10" maxlength="100" required></label><button type="submit" id="accountSubmit">Se connecter</button></form><p class="account-switch" id="accountSwitch">Pas encore de compte ? <button type="button" id="accountMode">Créer un compte</button></p><p class="account-message" id="accountMessage" role="status"></p><button type="button" id="accountLogout" hidden>Se déconnecter</button><small>Utilise un mot de passe unique. Aucun e-mail n’est demandé ; si tu l’oublies, la récupération n’est pas encore disponible.</small></div></div>
 <script>
 const pages=[
 {year:1928,count:9,name:"Première année du journal",text:"Le Petit Vingtième paraît pour la première fois le 1er novembre 1928. Ce supplément hebdomadaire pour la jeunesse accompagne le quotidien belge Le Vingtième Siècle.",img:"",source:""},
@@ -143,8 +161,8 @@ $('changeLayout').addEventListener('click',showLayoutChoice);
 showLayoutChoice();
 let ownedIssues=JSON.parse(localStorage.getItem('pv-owned-issues')||'[]');
 let issueDetails=JSON.parse(localStorage.getItem('pv-issue-details')||'{}');
-function saveDetails(){localStorage.setItem('pv-issue-details',JSON.stringify(issueDetails));}
-function saveOwned(){localStorage.setItem('pv-owned-issues',JSON.stringify(ownedIssues));renderOwned();}
+function saveDetails(){localStorage.setItem('pv-issue-details',JSON.stringify(issueDetails));scheduleAccountSync();}
+function saveOwned(){localStorage.setItem('pv-owned-issues',JSON.stringify(ownedIssues));renderOwned();scheduleAccountSync();}
 function updateOwnedCount(){$('ownedCount').textContent=ownedIssues.length;}
 const expandedIssues=new Set();
 function getCopyPrices(d){
@@ -231,7 +249,7 @@ function turn(n){
  },240);
 }
 $('prev').onclick=()=>turn(-1);$('next').onclick=()=>turn(1);
-$('issues').onclick=e=>{const card=e.target.closest('.issue[data-owned]');if(!card)return;const key=card.dataset.owned;const alreadyOwned=ownedIssues.includes(key);if(alreadyOwned){ownedIssues=ownedIssues.filter(x=>x!==key);delete issueDetails[key];saveDetails();}else{ownedIssues=[...ownedIssues,key];issueDetails[key]={date:new Date().toLocaleDateString('fr-FR'),price:'',quantity:1};saveDetails();}localStorage.setItem('pv-owned-issues',JSON.stringify(ownedIssues));card.classList.toggle('owned',!alreadyOwned);card.setAttribute('aria-pressed',String(!alreadyOwned));applyIssueFilter();renderOwned();updateOwnedCount()};
+$('issues').onclick=e=>{const card=e.target.closest('.issue[data-owned]');if(!card)return;const key=card.dataset.owned;const alreadyOwned=ownedIssues.includes(key);if(alreadyOwned){ownedIssues=ownedIssues.filter(x=>x!==key);delete issueDetails[key];saveDetails();}else{ownedIssues=[...ownedIssues,key];issueDetails[key]={date:new Date().toLocaleDateString('fr-FR'),price:'',quantity:1};saveDetails();}localStorage.setItem('pv-owned-issues',JSON.stringify(ownedIssues));scheduleAccountSync();card.classList.toggle('owned',!alreadyOwned);card.setAttribute('aria-pressed',String(!alreadyOwned));applyIssueFilter();renderOwned();updateOwnedCount()};
 $('issues').onkeydown=e=>{if(e.target.classList.contains('issue')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.click();}};
 
 $('ownedList').onclick=e=>{const toggle=e.target.closest('[data-toggle]');if(toggle){const key=toggle.dataset.toggle;expandedIssues.has(key)?expandedIssues.delete(key):expandedIssues.add(key);renderOwned();return;}const b=e.target.closest('[data-remove]');if(!b)return;ownedIssues=ownedIssues.filter(x=>x!==b.dataset.remove);delete issueDetails[b.dataset.remove];expandedIssues.delete(b.dataset.remove);saveDetails();localStorage.setItem('pv-owned-issues',JSON.stringify(ownedIssues));renderOwned();updateOwnedCount()};
@@ -298,4 +316,25 @@ function renderInfo(){
 function showView(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('hidden',x.id!==v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));if(v==='collection')renderPage();if(v==='owned')renderOwned();if(v==='info')renderInfo()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showView(b.dataset.view));$('openBook').onclick=()=>showView('collection');
 renderPage();updateOwnedCount();
+
+/* Comptes utilisateurs — API distante */
+const ACCOUNT_API="https://petit-vingtieme-comptes-api.onrender.com";
+let accountMode="login";
+let accountToken=localStorage.getItem("pv-account-token")||"";
+let accountSyncBusy=false;
+function accountMessage(message){$("accountMessage").textContent=message||""}
+function openAccount(){ $("accountModal").hidden=false; accountMessage(""); $("accountLogout").hidden=!accountToken; $("accountForm").hidden=!!accountToken; $("accountSwitch").hidden=!!accountToken; $("accountTitle").textContent=accountToken?"Compte connecté":"Ton compte"; $("accountDescription").textContent=accountToken?"Ta collection est associée à ce compte.":"Crée un compte pour retrouver ta collection sur tes appareils."; }
+function closeAccount(){ $("accountModal").hidden=true; }
+function updateAccountStatus(username){$("accountStatus").textContent=username?"Connecté : "+username:"Mode invité";$("accountOpen").textContent=username?"Mon compte":"Connexion / Inscription";}
+async function accountRequest(path,options={}){const response=await fetch(ACCOUNT_API+path,{...options,headers:{"Content-Type":"application/json",...(accountToken?{Authorization:"Bearer "+accountToken}:{}),...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Connexion impossible.");return data;}
+async function syncCollection(){if(!accountToken||accountSyncBusy)return;accountSyncBusy=true;try{await accountRequest("/api/collection",{method:"PUT",body:JSON.stringify({owned_issues:ownedIssues,issue_details:issueDetails})});}catch(e){console.warn("Synchronisation impossible :",e.message);$("accountStatus").textContent="Synchronisation en attente";}finally{accountSyncBusy=false;}}
+function scheduleAccountSync(){if(accountToken)syncCollection();}
+async function loadAccountCollection(){const data=await accountRequest("/api/collection");ownedIssues=Array.isArray(data.owned_issues)?data.owned_issues:[];issueDetails=data.issue_details&&typeof data.issue_details==="object"?data.issue_details:{};localStorage.setItem("pv-owned-issues",JSON.stringify(ownedIssues));localStorage.setItem("pv-issue-details",JSON.stringify(issueDetails));renderOwned();renderPage();updateOwnedCount();renderInfo();}
+$("accountOpen").addEventListener("click",openAccount);$("accountClose").addEventListener("click",closeAccount);
+$("accountModal").addEventListener("click",e=>{if(e.target===$("accountModal"))closeAccount();});
+$("accountMode").addEventListener("click",()=>{accountMode=accountMode==="login"?"register":"login";$("accountTitle").textContent=accountMode==="register"?"Créer un compte":"Connexion";$("accountSubmit").textContent=accountMode==="register"?"Créer mon compte":"Se connecter";$("accountMode").textContent=accountMode==="register"?"Me connecter":"Créer un compte";$("accountSwitch").firstChild.textContent=accountMode==="register"?"Déjà un compte ? ":"Pas encore de compte ? ";accountMessage("");});
+$("accountForm").addEventListener("submit",async e=>{e.preventDefault();const button=$("accountSubmit");button.disabled=true;accountMessage("Connexion en cours…");try{const data=await accountRequest("/api/"+accountMode,{method:"POST",body:JSON.stringify({username:$("accountUsername").value,password:$("accountPassword").value})});accountToken=data.token;localStorage.setItem("pv-account-token",accountToken);updateAccountStatus(data.user.username);if(accountMode==="register"){await accountRequest("/api/collection",{method:"PUT",body:JSON.stringify({owned_issues:ownedIssues,issue_details:issueDetails})});}else{await loadAccountCollection();}openAccount();accountMessage("Compte prêt. Ta collection est synchronisée.");}catch(err){accountMessage(err.message);}finally{button.disabled=false;}});
+$("accountLogout").addEventListener("click",async()=>{try{await accountRequest("/api/logout",{method:"POST"});}catch(e){}accountToken="";localStorage.removeItem("pv-account-token");ownedIssues=[];issueDetails={};localStorage.setItem("pv-owned-issues","[]");localStorage.setItem("pv-issue-details","{}");renderOwned();renderPage();updateOwnedCount();renderInfo();updateAccountStatus("");closeAccount();});
+if(accountToken){accountRequest("/api/me").then(data=>{updateAccountStatus(data.user.username);}).catch(()=>{accountToken="";localStorage.removeItem("pv-account-token");updateAccountStatus("");});}
+
 </script></body></html>
