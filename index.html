@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17251f"><title>Le Petit Vingtième — Ma collection</title>
+<style>
+:root{--ink:#17251f;--muted:#66736b;--paper:#f5f2e9;--card:#fffdf7;--red:#a63d32;--line:#e4dfd2;--gold:#c49b52}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Georgia,'Times New Roman',serif}
+header{background:var(--ink);color:#fff;padding:30px max(22px,calc((100vw - 1120px)/2)) 24px;border-bottom:5px solid var(--gold)}
+.kicker{font:700 11px Arial,sans-serif;letter-spacing:3px;text-transform:uppercase;color:#d9bd82}
+h1{font-size:clamp(32px,5vw,54px);font-weight:500;margin:10px 0 4px;letter-spacing:-1px}.subtitle{font:14px Arial,sans-serif;color:#d7ded8}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:24px}nav button{background:transparent;color:#e9eee9;border:1px solid #536159;padding:10px 15px;border-radius:4px;font:600 13px Arial;cursor:pointer}nav button.active,nav button:hover{background:var(--gold);border-color:var(--gold);color:#17251f}
+main{max-width:1120px;margin:30px auto;padding:0 20px}.intro{display:flex;justify-content:space-between;align-items:end;gap:20px;margin-bottom:22px}.eyebrow{font:700 11px Arial;letter-spacing:2px;color:var(--red);text-transform:uppercase}h2{font-size:30px;font-weight:500;margin:6px 0}.desc{font:14px/1.6 Arial;color:var(--muted);max-width:650px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}.stat,.panel,.issue{background:var(--card);border:1px solid var(--line);border-radius:7px}.stat{padding:18px}.stat b{display:block;font-size:27px;font-weight:500}.stat span{font:11px Arial;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}.toolbar input,.toolbar select,.formrow input{border:1px solid var(--line);border-radius:4px;background:#fffdf8;padding:11px 12px;font:14px Arial;color:var(--ink)}.toolbar input{flex:1;min-width:190px}
+button.primary{background:var(--red);color:white;border:0;border-radius:4px;padding:11px 16px;font:700 13px Arial;cursor:pointer}button.secondary{background:#eae5d8;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:10px 14px;font:600 13px Arial;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:13px}.issue{padding:16px;transition:.15s}.issue:hover{border-color:var(--gold);transform:translateY(-2px)}.issue-top{display:flex;justify-content:space-between;gap:10px}.issue h3{font-size:18px;font-weight:500;margin:0 0 8px}.tag{font:10px Arial;text-transform:uppercase;letter-spacing:1px;color:var(--red);border:1px solid #e8c9c1;padding:4px 6px;border-radius:3px;height:max-content}.issue p{font:13px/1.5 Arial;color:var(--muted);margin:0 0 14px}.issue label{font:13px Arial;display:flex;align-items:center;gap:8px}.issue input[type=checkbox]{accent-color:var(--red);width:16px;height:16px}
+.empty{padding:34px;text-align:center;border:1px dashed #c9c1b1;border-radius:6px;color:var(--muted);font:14px Arial}.panel{padding:20px;margin-top:18px}.panel h3{font-size:20px;font-weight:500;margin:0 0 12px}.formrow{display:flex;gap:9px;flex-wrap:wrap}.formrow input{flex:1;min-width:150px}.note{font:12px/1.6 Arial;color:var(--muted);margin-top:16px}.hidden{display:none!important}
+footer{max-width:1120px;margin:50px auto 0;padding:20px;border-top:1px solid var(--line);font:12px Arial;color:var(--muted)}
+@media(max-width:600px){.stats{grid-template-columns:1fr}.intro{display:block}.toolbar>*{width:100%}}
+</style></head>
+<body>
+<header><div class="kicker">Archives & collection · 1928—1940</div><h1>Le Petit Vingtième</h1><div class="subtitle">Le journal historique de Tintin — carnet personnel de collection</div>
+<nav><button class="active" data-tab="collection">Ma collection</button><button data-tab="catalogue">Tous les numéros</button><button data-tab="checklist">Ma liste à cocher</button></nav></header>
+<main>
+<section id="collection">
+<div class="intro"><div><div class="eyebrow">Mon espace</div><h2>Ma collection</h2><p class="desc">Retrouve ici les numéros que tu as ajoutés et ceux que tu as déjà cochés comme possédés.</p></div></div>
+<div class="stats"><div class="stat"><b id="ownedCount">0</b><span>Numéros possédés</span></div><div class="stat"><b id="listedCount">0</b><span>Numéros dans ma liste</span></div><div class="stat"><b id="progress">0%</b><span>Progression de ma liste</span></div></div>
+<div class="toolbar"><input id="collectionSearch" placeholder="Rechercher dans ma collection…"><select id="collectionYear"><option value="">Toutes les années</option></select></div><div id="collectionGrid" class="grid"></div>
+</section>
+<section id="catalogue" class="hidden"><div class="intro"><div><div class="eyebrow">Répertoire</div><h2>Tous les numéros</h2><p class="desc">Consulte les numéros que tu ajoutes au catalogue. Les références historiques exactes pourront être complétées au fil des vérifications.</p></div></div>
+<div class="toolbar"><input id="catalogueSearch" placeholder="Rechercher un numéro…"><select id="catalogueYear"><option value="">Toutes les années</option></select><button class="primary" id="showAdd">＋ Ajouter un numéro</button></div><div id="catalogueGrid" class="grid"></div>
+<div class="panel hidden" id="addPanel"><h3>Ajouter un numéro au catalogue</h3><div class="formrow"><input id="issueTitle" placeholder="Titre ou description"><input id="issueDate" type="date" min="1928-01-01" max="1940-12-31"><button class="primary" id="addIssue">Ajouter</button></div><p class="note">Ajoute uniquement les références que tu connais ou que tu as pu vérifier.</p></div>
+</section>
+<section id="checklist" class="hidden"><div class="intro"><div><div class="eyebrow">Suivi</div><h2>Ma liste à cocher</h2><p class="desc">Coche les numéros que tu possèdes. Ils apparaîtront automatiquement dans « Ma collection ».</p></div></div><div class="toolbar"><input id="checkSearch" placeholder="Rechercher dans ma liste…"><select id="checkYear"><option value="">Toutes les années</option></select></div><div id="checkGrid" class="grid"></div></section>
+<p class="note">Les informations ajoutées sont enregistrées dans le navigateur de cet appareil. Le catalogue initial est volontairement vide : aucune date ni référence historique n'est inventée.</p>
+</main><footer>Le Petit Vingtième · Collection privée · 1928—1940</footer>
+<script>
+const KEY='petitVingtiemeCollectionV1';let items=[];try{items=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){items=[]}
+const save=()=>{localStorage.setItem(KEY,JSON.stringify(items));render()};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const years=()=>[...new Set(items.map(x=>x.date?.slice(0,4)).filter(Boolean))].sort();
+function fillYears(){['collectionYear','catalogueYear','checkYear'].forEach(id=>{const el=document.getElementById(id),v=el.value;el.innerHTML='<option value="">Toutes les années</option>'+years().map(y=>'<option>'+y+'</option>').join('');el.value=v})}
+function card(x){return '<article class="issue"><div class="issue-top"><h3>'+esc(x.title)+'</h3><span class="tag">'+(x.date?esc(x.date.slice(0,4)):'Date à préciser')+'</span></div><p>'+(x.date?new Date(x.date+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}):'Date non renseignée')+'</p><label><input type="checkbox" data-own="'+x.id+'" '+(x.owned?'checked':'')+'> Je possède ce numéro</label></article>'}
+function renderGrid(id,arr){document.getElementById(id).innerHTML=arr.length?arr.map(card).join(''):'<div class="empty">Aucun numéro ici pour le moment. Tu peux en ajouter dans « Tous les numéros ».</div>'}
+function filtered(searchId,yearId){let q=document.getElementById(searchId).value.toLowerCase(),y=document.getElementById(yearId).value;return items.filter(x=>(!y||x.date?.startsWith(y))&&(!q||(x.title+' '+(x.date||'')).toLowerCase().includes(q)))}
+function render(){fillYears();document.getElementById('ownedCount').textContent=items.filter(x=>x.owned).length;document.getElementById('listedCount').textContent=items.length;document.getElementById('progress').textContent=(items.length?Math.round(items.filter(x=>x.owned).length/items.length*100):0)+'%';renderGrid('collectionGrid',filtered('collectionSearch','collectionYear').filter(x=>x.owned));renderGrid('catalogueGrid',filtered('catalogueSearch','catalogueYear'));renderGrid('checkGrid',filtered('checkSearch','checkYear'))}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));['collection','catalogue','checklist'].forEach(id=>document.getElementById(id).classList.toggle('hidden',id!==b.dataset.tab))}));
+['collectionSearch','collectionYear','catalogueSearch','catalogueYear','checkSearch','checkYear'].forEach(id=>document.getElementById(id).addEventListener('input',render));
+document.body.addEventListener('change',e=>{if(e.target.matches('[data-own]')){let x=items.find(i=>i.id===e.target.dataset.own);if(x){x.owned=e.target.checked;save()}}});
+document.getElementById('showAdd').onclick=()=>document.getElementById('addPanel').classList.toggle('hidden');
+document.getElementById('addIssue').onclick=()=>{let title=document.getElementById('issueTitle').value.trim(),date=document.getElementById('issueDate').value;if(!title){alert('Ajoute un titre ou une description.');return}if(date&&(+date.slice(0,4)<1928||+date.slice(0,4)>1940)){alert('Choisis une date entre 1928 et 1940.');return}items.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),title,date,owned:false});document.getElementById('issueTitle').value='';document.getElementById('issueDate').value='';document.getElementById('addPanel').classList.add('hidden');save()};
+render();
+</script></body></html>
