@@ -25,6 +25,21 @@ main{max-width:1060px;margin:30px auto;padding:0 16px}.view.hidden{display:none}
 </div></article></div>
 <div class="controls"><button id="prev" disabled>← Précédent</button><span class="counter" id="counter">1 / 13</span><button id="next">Suivant →</button></div><div class="years" id="years" aria-label="Choisir une année"></div></section>
 <section class="view hidden" id="owned"><div class="welcome"><h2>Ce que j’ai</h2><p class="owned-summary" id="ownedSummary">Aucun numéro ajouté.</p><div id="ownedList"></div></div></section>
+<section class="view hidden" id="info">
+ <div class="info-heading"><div><div class="info-kicker">TABLEAU DE BORD</div><h2>Ma collection en chiffres</h2><p>Les statistiques sont calculées automatiquement à partir de tes numéros et de tes prix enregistrés.</p></div></div>
+ <div class="info-cards">
+  <article class="info-card"><span class="info-label">Total des numéros</span><strong id="statTotal">599</strong><small>Dans la collection</small></article>
+  <article class="info-card"><span class="info-label">Éditions possédées</span><strong id="statOwned">0</strong><small id="statOwnedPercent">0 % de la collection</small></article>
+  <article class="info-card"><span class="info-label">Éditions manquantes</span><strong id="statMissing">599</strong><small id="statMissingPercent">100 % de la collection</small></article>
+  <article class="info-card"><span class="info-label">Prix renseignés</span><strong id="statPaid">0 €</strong><small id="statCopies">0 exemplaire possédé</small></article>
+ </div>
+ <div class="info-grid">
+  <article class="info-panel"><h3>Progression de ma collection</h3><div class="progress-layout"><div class="progress-ring" id="progressRing"><div><strong id="progressValue">0 %</strong><span>possédés</span></div></div><div class="progress-legend"><p><i class="legend-dot owned-dot"></i> Possédés <b id="legendOwned">0</b></p><p><i class="legend-dot missing-dot"></i> Manquants <b id="legendMissing">599</b></p></div></div></article>
+  <article class="info-panel"><h3>Mes années les plus complètes</h3><div id="favoriteYears" class="favorite-years"></div></article>
+ </div>
+ <article class="info-panel year-panel"><h3>Numéros possédés par année</h3><div id="yearBars" class="year-bars"></div></article>
+ <p class="info-footnote">Les prix affichés correspondent uniquement aux montants que tu as saisis. Ce ne sont pas des estimations de la valeur de revente. Les statistiques sont enregistrées sur cet appareil, comme ta collection.</p>
+</section>
 </main>
 <script>
 const pages=[
@@ -161,7 +176,8 @@ function renderInfo(){
  $('favoriteYears').innerHTML=top.map(x=>'<div class="favorite-year"><strong>'+x.year+'</strong><span>'+x.owned+' / '+x.total+' numéros</span></div>').join('');
  $('yearBars').innerHTML=byYear.map(x=>'<div class="year-bar"><strong>'+x.year+'</strong><div class="year-bar-track"><div class="year-bar-fill" style="width:'+(x.total?x.owned/x.total*100:0)+'%"></div></div><span class="year-bar-count">'+x.owned+' / '+x.total+'</span></div>').join('');
 }
-\nfunction showView(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('hidden',x.id!==v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));if(v==='collection')renderPage();if(v==='owned')renderOwned();if(v==='info')renderInfo()}
+
+function showView(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('hidden',x.id!==v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v));if(v==='collection')renderPage();if(v==='owned')renderOwned();if(v==='info')renderInfo()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showView(b.dataset.view));$('openBook').onclick=()=>showView('collection');
 renderPage();updateOwnedCount();
 </script></body></html>
