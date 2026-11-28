@@ -86,10 +86,8 @@ function renderPage(){
 }
 function turn(n){if(current+n<0||current+n>=pages.length)return;const book=$('book');book.style.transform=n>0?'rotateY(-7deg)':'rotateY(7deg)';setTimeout(()=>{current+=n;renderPage();book.style.transform='rotateY(0)'},150)}
 $('prev').onclick=()=>turn(-1);$('next').onclick=()=>turn(1);
-$('issues').onclick=e=>{const detail=e.target.closest('[data-details]');if(detail){const [year,num]=detail.dataset.details.split('|');openDetails(year,num);return;}const card=e.target.closest('.issue[data-owned]');if(!card)return;const key=card.dataset.owned;if(ownedIssues.includes(key)){ownedIssues=ownedIssues.filter(x=>x!==key);delete issueDetails[key];saveDetails();}else{ownedIssues=[...ownedIssues,key];issueDetails[key]={date:new Date().toLocaleDateString('fr-FR'),price:''};saveDetails();}localStorage.setItem('pv-owned-issues',JSON.stringify(ownedIssues));renderPage();renderOwned();updateOwnedCount()};
+$('issues').onclick=e=>{const card=e.target.closest('.issue[data-owned]');if(!card)return;const key=card.dataset.owned;if(ownedIssues.includes(key)){ownedIssues=ownedIssues.filter(x=>x!==key);delete issueDetails[key];saveDetails();}else{ownedIssues=[...ownedIssues,key];issueDetails[key]={date:new Date().toLocaleDateString('fr-FR'),price:''};saveDetails();}localStorage.setItem('pv-owned-issues',JSON.stringify(ownedIssues));renderPage();renderOwned();updateOwnedCount()};
 $('issues').onkeydown=e=>{if(e.target.classList.contains('issue')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.click();}};
-$('closeDetails').onclick=()=>$('detailsModal').classList.remove('open');
-$('detailsModal').onclick=e=>{if(e.target===$('detailsModal'))$('detailsModal').classList.remove('open');};
 
 $('ownedList').onclick=e=>{const b=e.target.closest('[data-remove]');if(!b)return;ownedIssues=ownedIssues.filter(x=>x!==b.dataset.remove);delete issueDetails[b.dataset.remove];saveDetails();localStorage.setItem('pv-owned-issues',JSON.stringify(ownedIssues));renderOwned();updateOwnedCount()};
 $('ownedList').onchange=e=>{const field=e.target.closest('[data-price]');if(!field)return;const key=field.dataset.price;issueDetails[key]=issueDetails[key]||{};issueDetails[key].price=field.value;saveDetails();};
