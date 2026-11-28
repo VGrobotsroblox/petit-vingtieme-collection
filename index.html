@@ -15,12 +15,13 @@ main{max-width:1060px;margin:30px auto;padding:0 16px}.view.hidden{display:none}
 <main>
 <section class="view" id="home"><div class="welcome"><h2>Bienvenue dans ta collection</h2><p>Retrouve les différentes années du journal <em>Le Petit Vingtième</em> dans un livre interactif. Chaque année présente tous les numéros recensés. Les reproductions qui ne sont pas encore vérifiées ne sont pas inventées.</p><button class="open-book" id="openBook">Ouvrir ma collection →</button></div></section>
 <section class="view hidden" id="collection"><div class="book-wrap"><article class="book" id="book"><div class="page">
-<div class="small-name" id="imageName"></div><div class="issues-title" id="issuesTitle"></div><div class="issues" id="issues"></div>
+<div class="small-name" id="imageName"></div><div class="issues-title" id="issuesTitle"></div><a class="archive-link" id="archiveLink" target="_blank" rel="noopener">Voir tous les exemplaires et leurs images ↗</a><div class="issues" id="issues"></div>
 </div></article></div>
 <div class="controls"><button id="prev" disabled>← Précédent</button><span class="counter" id="counter">1 / 13</span><button id="next">Suivant →</button></div><div class="years" id="years" aria-label="Choisir une année"></div></section>
 <section class="view hidden" id="owned"><div class="welcome"><h2>Ce que j’ai</h2><p class="owned-summary" id="ownedSummary">Aucun numéro ajouté.</p><div id="ownedList"></div></div></section>
 </main>
 <script>
+const archivePages={1928:"https://bellier.co/petits%20vingtiemes/pv1928.htm",1929:"https://bellier.co/petits%20vingtiemes/pv1929.htm",1930:"https://bellier.co/petits%20vingtiemes/pv1930.htm",1931:"https://bellier.co/petits%20vingtiemes/pv1931.htm",1932:"https://bellier.co/petits%20vingtiemes/pv1932.htm",1933:"https://bellier.co/petits%20vingtiemes/pv1933.htm",1934:"https://bellier.co/petits%20vingtiemes/pv1934.htm",1935:"https://bellier.co/petits%20vingtiemes/pv1935.htm",1936:"https://bellier.co/petits%20vingtiemes/pv1936.htm",1937:"https://bellier.co/petits%20vingtiemes/pv1937.htm",1938:"https://bellier.co/petits%20vingtiemes/pv1938.htm",1939:"https://bellier.co/petits%20vingtiemes/pv1939.htm",1940:"https://bellier.co/petits%20vingtiemes/pv1940.htm"};
 const pages=[
 {year:1928,count:9,name:"Première année du journal",text:"Le Petit Vingtième paraît pour la première fois le 1er novembre 1928. Ce supplément hebdomadaire pour la jeunesse accompagne le quotidien belge Le Vingtième Siècle.",img:"",source:""},
 {year:1929,count:51,name:"Les débuts de Tintin",text:"Le 10 janvier 1929, les premières aventures de Tintin et Milou commencent à paraître dans Le Petit Vingtième. Le journal publie alors ses histoires en épisodes.",img:"",source:""},
@@ -63,6 +64,7 @@ function renderPage(){
  $('imageName').textContent='';
  $('cover')?.remove();
  $('issuesTitle').textContent=p.count+' numéros recensés pour '+p.year;
+ $('archiveLink').href=archivePages[p.year];
  $('issues').innerHTML=Array.from({length:p.count},(_,i)=>{const num=String(i+1).padStart(2,'0'),key=p.year+'-'+num,has=ownedIssues.includes(key);return '<div class="issue '+(has?'owned':'')+'"><strong>Numéro '+num+'</strong><button class="owned-btn '+(has?'active':'')+'" data-owned="'+key+'">'+(has?'✓ Je l’ai':'＋ Je l’ai')+'</button></div>'}).join('');
  $('counter').textContent=(current+1)+' / '+pages.length;
  $('prev').disabled=current===0;$('next').disabled=current===pages.length-1;
