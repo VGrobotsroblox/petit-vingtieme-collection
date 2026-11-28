@@ -73,8 +73,23 @@ main{max-width:1060px;margin:30px auto;padding:0 16px}.view.hidden{display:none}
 .years button.active{box-shadow:0 3px 0 #98743b}
 @media(max-width:600px){.book-wrap{padding-left:0;padding-right:0}.page{padding-bottom:54px}.issues{gap:8px}.issue-image{height:112px}.small-name{font-size:10px;letter-spacing:1.5px}}
 @media(prefers-reduced-motion:reduce){.book-wrap:before,.issue,.archive-link{transition:none!important}}
+
+/* Choix du format téléphone ou ordinateur */
+.layout-choice{position:fixed;inset:0;z-index:10000;background:#17251fee;display:flex;align-items:center;justify-content:center;padding:20px}
+.layout-choice[hidden]{display:none}
+.layout-choice-panel{width:min(560px,100%);background:#fffdf6;border:1px solid #c49b52;border-radius:14px;padding:clamp(22px,5vw,36px);text-align:center;box-shadow:0 24px 70px #0006}
+.layout-choice-panel .brand{color:#98743b}
+.layout-choice-panel h2{font:500 clamp(25px,5vw,34px) Georgia,serif;margin:12px 0}
+.layout-choice-panel p{font:14px/1.6 Arial,sans-serif;color:#667168}
+.layout-choice-options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}
+.layout-choice-options button{min-height:112px;border:1px solid #c9bea9;background:#f7f2e7;border-radius:9px;padding:16px;cursor:pointer;color:#17251f}
+.layout-choice-options button:hover{border-color:#c49b52;background:#f1e8d5}
+.layout-choice-options strong{display:block;font:700 17px Arial,sans-serif;margin-bottom:8px}
+.layout-choice-options span{font:12px Arial,sans-serif;color:#68736b}
+.layout-change{margin-top:12px;background:transparent;color:#fff;border:1px solid #718076;padding:8px 11px;border-radius:4px;cursor:pointer;font:12px Arial,sans-serif}
+@media(max-width:420px){.layout-choice-options{grid-template-columns:1fr}.layout-choice-options button{min-height:82px}}
 </style></head><body>
-<header><div class="brand">Collection historique</div><h1>Le Petit Vingtième</h1><div class="sub">Collection complète · 1928 à 1940</div><div class="collection-total">Mes exemplaires : <strong id="ownedCount">0</strong> / 599</div><nav><button class="active" data-view="home">Accueil</button><button data-view="collection">Ma collection</button><button data-view="owned">Ce que j’ai</button><button data-view="info">Informations</button></nav></header>
+<div class="layout-choice" id="layoutChoice" hidden><div class="layout-choice-panel"><div class="brand">LE PETIT VINGTIÈME</div><h2>Comment veux-tu consulter ta collection ?</h2><p>Choisis la présentation qui te convient. Tu pourras changer de version plus tard.</p><div class="layout-choice-options"><button type="button" data-layout-choice="phone"><strong>Version téléphone</strong><span>3 cases par ligne</span></button><button type="button" data-layout-choice="pc"><strong>Version PC</strong><span>5 cases par ligne</span></button></div></div></div><header><div class="brand">Collection historique</div><h1>Le Petit Vingtième</h1><div class="sub">Collection complète · 1928 à 1940</div><div class="collection-total">Mes exemplaires : <strong id="ownedCount">0</strong> / 599</div><nav><button class="active" data-view="home">Accueil</button><button data-view="collection">Ma collection</button><button data-view="owned">Ce que j’ai</button><button data-view="info">Informations</button></nav><button class="layout-change" id="changeLayout" type="button">Changer de version</button></header>
 <main>
 <section class="view" id="home"><div class="welcome"><h2>Bienvenue dans ta collection</h2><p>Retrouve les différentes années du journal <em>Le Petit Vingtième</em> dans un livre interactif. Chaque année présente tous les numéros recensés. Les reproductions qui ne sont pas encore vérifiées ne sont pas inventées.</p><button class="open-book" id="openBook">Ouvrir ma collection →</button></div></section>
 <section class="view hidden" id="collection"><div class="book-wrap"><article class="book" id="book"><div class="page" id="bookPage">
@@ -117,6 +132,12 @@ const pages=[
 
 let current=0;
 const $=id=>document.getElementById(id);
+let displayMode=localStorage.getItem('pv-display-mode')||'';
+function applyDisplayMode(mode){displayMode=mode;localStorage.setItem('pv-display-mode',mode);const grid=$('issues');if(grid)grid.style.gridTemplateColumns='repeat('+(mode==='phone'?3:5)+',minmax(0,1fr))';}
+function showLayoutChoice(){ $('layoutChoice').hidden=false; }
+document.querySelectorAll('[data-layout-choice]').forEach(button=>button.addEventListener('click',()=>{applyDisplayMode(button.dataset.layoutChoice);$('layoutChoice').hidden=true;renderPage();}));
+$('changeLayout').addEventListener('click',showLayoutChoice);
+if(displayMode){applyDisplayMode(displayMode);}else{showLayoutChoice();}
 let ownedIssues=JSON.parse(localStorage.getItem('pv-owned-issues')||'[]');
 let issueDetails=JSON.parse(localStorage.getItem('pv-issue-details')||'{}');
 function saveDetails(){localStorage.setItem('pv-issue-details',JSON.stringify(issueDetails));}
@@ -177,7 +198,7 @@ function renderPage(){
  $('imageName').textContent='ARCHIVES DU PETIT VINGTIÈME';
  $('yearIntro').innerHTML='<div>'+p.year+' — '+p.name+'</div><p class="year-intro-text">'+p.text+'</p>';
  $('issuesTitle').textContent=p.count+' numéros recensés pour '+p.year;
- $('issues').style.gridTemplateColumns='repeat('+(p.year===1928?4:5)+',minmax(0,1fr))';
+ $('issues').style.gridTemplateColumns='repeat('+(displayMode==='phone'?3:5)+',minmax(0,1fr))';
  $('archiveLink').href=archivePages[p.year];
  $('issues').innerHTML=Array.from({length:p.count},(_,i)=>{const num=String(i+1).padStart(2,'0'),key=p.year+'-'+num,has=ownedIssues.includes(key);return '<div class="issue '+(has?'owned':'')+'" style="--card-index:'+i+'" data-owned="'+key+'" role="button" tabindex="0" aria-pressed="'+has+'"><div class="issue-image">IMAGE</div><strong>Numéro '+num+'</strong></div>'}).join('');
  $('counter').textContent=(current+1)+' / '+pages.length;
