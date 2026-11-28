@@ -15,7 +15,7 @@ main{max-width:1060px;margin:30px auto;padding:0 16px}.view.hidden{display:none}
 <main>
 <section class="view" id="home"><div class="welcome"><h2>Bienvenue dans ta collection</h2><p>Retrouve les différentes années du journal <em>Le Petit Vingtième</em> dans un livre interactif. Chaque année présente tous les numéros recensés. Les reproductions qui ne sont pas encore vérifiées ne sont pas inventées.</p><button class="open-book" id="openBook">Ouvrir ma collection →</button></div></section>
 <section class="view hidden" id="collection"><div class="book-wrap"><article class="book" id="book"><div class="page">
-<div class="small-name" id="imageName"></div><div class="issues-title" id="issuesTitle"></div><a class="archive-link" id="archiveLink" target="_blank" rel="noopener">Voir les images et les dates de cette année ↗</a><div class="issues" id="issues"></div>
+<div class="small-name" id="imageName"></div><div class="issues-title" id="issuesTitle"></div><div class="issues" id="issues"></div>
 </div></article></div>
 <div class="controls"><button id="prev" disabled>← Précédent</button><span class="counter" id="counter">1 / 13</span><button id="next">Suivant →</button></div><div class="years" id="years" aria-label="Choisir une année"></div></section>
 <section class="view hidden" id="owned"><div class="welcome"><h2>Ce que j’ai</h2><p class="owned-summary" id="ownedSummary">Aucun numéro ajouté.</p><div id="ownedList"></div></div></section>
@@ -36,15 +36,7 @@ const pages=[
 {year:1939,count:52,name:"Année 1939",text:"Malgré le contexte historique difficile, Le Petit Vingtième continue de paraître en 1939. La collection recense 52 numéros.",img:"",source:""},
 {year:1940,count:19,name:"Dernière année : 1940",text:"La publication s'arrête le 9 mai 1940. La dernière année compte 19 numéros et clôt la collection du Petit Vingtième.",img:"",source:""}
 ];
-const galleryImages=[
-{year:1930,title:"Une du 15 mai 1930",src:"https://upload.wikimedia.org/wikipedia/commons/8/8b/Le_petit_vingti%C3%A8me_15_mai_1930.jpg",page:"https://commons.wikimedia.org/wiki/File:Le_petit_vingti%C3%A8me_15_mai_1930.jpg"},
-{year:1931,title:"Une du 16 juillet 1931",src:"https://upload.wikimedia.org/wikipedia/commons/e/eb/Le_Petit_Vingti%C3%A8me_16_juillet_1931.jpg",page:"https://commons.wikimedia.org/wiki/File:Le_Petit_Vingti%C3%A8me_16_juillet_1931.jpg"},
-{year:1931,title:"Ballonnets — 16 juillet 1931",src:"https://upload.wikimedia.org/wikipedia/commons/c/cc/Le_Petit_Vingti%C3%A8me_16_juillet_1931%2C_ballonnets.jpg",page:"https://commons.wikimedia.org/wiki/File:Le_Petit_Vingti%C3%A8me_16_juillet_1931,_ballonnets.jpg"},
-{year:1931,title:"La foule — 16 juillet 1931",src:"https://upload.wikimedia.org/wikipedia/commons/d/d7/Le_Petit_Vingti%C3%A8me_16_juillet_1931%2C_foule.jpg",page:"https://commons.wikimedia.org/wiki/File:Le_Petit_Vingti%C3%A8me_16_juillet_1931,_foule.jpg"},
-{year:1931,title:"Tintin, Milou, Quick et Flupke — 16 juillet 1931",src:"https://upload.wikimedia.org/wikipedia/commons/f/f8/Le_Petit_Vingti%C3%A8me_16_juillet_1931%2C_Tintin%2C_Milou%2C_Quick_et_Flupke.jpg",page:"https://commons.wikimedia.org/wiki/File:Le_Petit_Vingti%C3%A8me_16_juillet_1931,_Tintin,_Milou,_Quick_et_Flupke.jpg"},
-{year:1932,title:"Retour d’Amérique — novembre 1932",src:"https://upload.wikimedia.org/wikipedia/commons/b/bb/Tintin_et_Milou%2C_novembre_1932%2C_retour_d%27Am%C3%A9rique%2C_Petit_Vingti%C3%A8me.jpg",page:"https://commons.wikimedia.org/wiki/File:Tintin_et_Milou,_novembre_1932,_retour_d%27Am%C3%A9rique,_Petit_Vingti%C3%A8me.jpg"},
-{year:1938,title:"Dix ans du Petit Vingtième — 22 décembre 1938",src:"https://upload.wikimedia.org/wikipedia/commons/3/35/Dix_ans_du_Petit_Vingti%C3%A8me.jpg",page:"https://commons.wikimedia.org/wiki/File:Dix_ans_du_Petit_Vingti%C3%A8me.jpg"}
-];
+
 let current=0;
 const $=id=>document.getElementById(id);
 let ownedIssues=JSON.parse(localStorage.getItem('pv-owned-issues')||'[]');
@@ -67,11 +59,10 @@ const archivePages={
 1940:"https://bellier.co/petits%20vingtiemes/pv1940.htm"
 };
 function renderPage(){
- const p=pages[current], archive=archivePages[p.year];
+ const p=pages[current];
  $('imageName').textContent='';
  $('cover')?.remove();
  $('issuesTitle').textContent=p.count+' numéros recensés pour '+p.year;
- $('archiveLink').href=archive;
  $('issues').innerHTML=Array.from({length:p.count},(_,i)=>{const num=String(i+1).padStart(2,'0'),key=p.year+'-'+num,has=ownedIssues.includes(key);return '<div class="issue '+(has?'owned':'')+'"><strong>Numéro '+num+'</strong><button class="owned-btn '+(has?'active':'')+'" data-owned="'+key+'">'+(has?'✓ Je l’ai':'＋ Je l’ai')+'</button></div>'}).join('');
  $('counter').textContent=(current+1)+' / '+pages.length;
  $('prev').disabled=current===0;$('next').disabled=current===pages.length-1;
