@@ -50,7 +50,7 @@ async function auth(req,res,next){
 app.get("/api/health",(req,res)=>res.status(dbUrl?200:503).json({ok:!!dbUrl,database:!!dbUrl}));
 app.post("/api/register",authLimit,async(req,res,next)=>{
  try{
-  const username=String(req.body.username||"").trim();
+  const username=String(req.body.username||"").trim().toLowerCase();
   const password=String(req.body.password||"");
   if(!/^[a-zA-Z0-9_-]{3,24}$/.test(username)) return res.status(400).json({error:"Nom d’utilisateur : 3 à 24 caractères, lettres, chiffres, _ ou -."});
   if(password.length<10 || password.length>100) return res.status(400).json({error:"Le mot de passe doit contenir entre 10 et 100 caractères."});
