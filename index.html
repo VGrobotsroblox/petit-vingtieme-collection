@@ -66,7 +66,8 @@ function renderPage(){
  $('imageName').textContent='';
  $('cover')?.remove();
  $('yearArchive').innerHTML=p.img?'<img src="'+p.img+'" alt="'+p.name+'" loading="lazy"><div class="archive-caption">'+p.name+'</div>':'';
- $('imageGallery').innerHTML=galleryImages.filter(x=>x.year===p.year).map(x=>'<div class="gallery-card"><a href="'+x.page+'" target="_blank" rel="noopener"><img src="'+x.src+'" alt="'+x.title+'" loading="lazy"></a><div>'+x.title+'</div><small>Source : Wikimedia Commons</small></div>').join('');\n $('issuesTitle').textContent=p.count+' numéros recensés pour '+p.year;
+ $('imageGallery').innerHTML=galleryImages.filter(x=>x.year===p.year).map(x=>'<div class="gallery-card"><a href="'+x.page+'" target="_blank" rel="noopener"><img src="'+x.src+'" alt="'+x.title+'" loading="lazy"></a><div>'+x.title+'</div><small>Source : Wikimedia Commons</small></div>').join('');
+ $('issuesTitle').textContent=p.count+' numéros recensés pour '+p.year;
  $('archiveLink').href=archive;
  $('issues').innerHTML=Array.from({length:p.count},(_,i)=>'<div class="issue"><strong>Numéro '+String(i+1).padStart(2,'0')+'</strong><a href="'+archive+'" target="_blank" rel="noopener">Image et date ↗</a></div>').join('');
  $('counter').textContent=(current+1)+' / '+pages.length;
