@@ -63,6 +63,7 @@ function renderPage(){
  $('imageName').textContent='';
  $('cover')?.remove();
  $('issuesTitle').textContent=p.count+' numéros recensés pour '+p.year;
+ $('issues').style.gridTemplateColumns='repeat('+(p.year===1928?4:5)+',minmax(0,1fr))';
  $('archiveLink').href=archivePages[p.year];
  $('issues').innerHTML=Array.from({length:p.count},(_,i)=>{const num=String(i+1).padStart(2,'0'),key=p.year+'-'+num,has=ownedIssues.includes(key);return '<div class="issue '+(has?'owned':'')+'"><strong>Numéro '+num+'</strong><button class="owned-btn '+(has?'active':'')+'" data-owned="'+key+'">'+(has?'✓ Je l’ai':'＋ Je l’ai')+'</button></div>'}).join('');
  $('counter').textContent=(current+1)+' / '+pages.length;
