@@ -202,7 +202,7 @@ let current=0;
 let issueFilter="all";
 const $=id=>document.getElementById(id);
 let displayMode='';
-function applyDisplayMode(mode){displayMode=mode;const grid=$('issues');if(grid)grid.style.gridTemplateColumns='repeat('+(mode==='phone'?3:5)+',minmax(0,1fr))';}
+function applyDisplayMode(mode){displayMode=mode;const grid=$('issues');if(grid)grid.style.gridTemplateColumns='repeat('+(mode==='phone'?2:5)+',minmax(0,1fr))';}
 function showLayoutChoice(){ $('layoutChoice').hidden=false; }
 document.querySelectorAll('[data-layout-choice]').forEach(button=>button.addEventListener('click',()=>{applyDisplayMode(button.dataset.layoutChoice);$('layoutChoice').hidden=true;renderPage();}));
 $('changeLayout').addEventListener('click',showLayoutChoice);
