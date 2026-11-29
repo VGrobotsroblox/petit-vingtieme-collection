@@ -240,7 +240,7 @@ function renderPage(){
  $('issuesTitle').textContent=p.count+' numéros recensés pour '+p.year;
  $('issues').style.gridTemplateColumns='repeat('+(displayMode==='phone'?3:5)+',minmax(0,1fr))';
  $('archiveLink').href=archivePages[p.year];
- $('issues').innerHTML=Array.from({length:p.count},(_,i)=>{const num=String(i+1).padStart(2,'0'),key=p.year+'-'+num,has=ownedIssues.includes(key);const image=issueImages[key];const imageLabel=p.year===1929?'IMAGE À VÉRIFIER':'IMAGE';return '<div class="issue '+(has?'owned':'')+'" style="--card-index:'+i+'" data-owned="'+key+'" role="button" tabindex="0" aria-pressed="'+has+'"><div class="issue-image">'+(image?'<img src="'+image+'" alt="Première page du Petit Vingtième, numéro '+num+' de '+p.year+'" loading="lazy">':imageLabel)+'</div><strong>Numéro '+num+'</strong></div>'}).join('');
+ $('issues').innerHTML=Array.from({length:p.count},(_,i)=>{const num=String(i+1).padStart(2,'0'),key=p.year+'-'+num,has=ownedIssues.includes(key);const image=issueImages[key];const imageLabel='';return '<div class="issue '+(has?'owned':'')+'" style="--card-index:'+i+'" data-owned="'+key+'" role="button" tabindex="0" aria-pressed="'+has+'"><div class="issue-image">'+(image?'<img src="'+image+'" alt="Première page du Petit Vingtième, numéro '+num+' de '+p.year+'" loading="lazy">':imageLabel)+'</div><strong>Numéro '+num+'</strong></div>'}).join('');
  $('counter').textContent=(current+1)+' / '+pages.length;
  $('prev').disabled=current===0;$('next').disabled=current===pages.length-1;
  document.querySelectorAll('.years button').forEach((b,i)=>b.classList.toggle('active',i===current));
