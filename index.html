@@ -107,7 +107,41 @@ main{max-width:1060px;margin:30px auto;padding:0 16px}.view.hidden{display:none}
 .account-message{min-height:18px;color:#8b382f!important}
 .account-panel small{display:block;margin-top:14px;font-size:11px;line-height:1.5;color:#747b72}
 @media(max-width:600px){.account-panel{padding:22px}}
- .issue-image img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}</style></head><body>
+ .issue-image img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
+/* Mode sombre activable depuis le bord droit */
+body.dark-theme{--ink:#e8e4d9;--paper:#171d1a;--sheet:#222a25;--line:#465149;background:#141a17;color:#e8e4d9}
+body.dark-theme header{background:#0d1411;border-bottom-color:#b18b49}
+body.dark-theme main{color:#e8e4d9}
+body.dark-theme .welcome,body.dark-theme .info-card,body.dark-theme .info-panel,body.dark-theme .book{background:#222a25;color:#e8e4d9;border-color:#465149}
+body.dark-theme .welcome p,body.dark-theme .info-heading p,body.dark-theme .info-label,body.dark-theme .info-card small,body.dark-theme .info-footnote,body.dark-theme .evolution-subtitle,body.dark-theme .year-intro-text,body.dark-theme .issues-title{color:#c0c9c1}
+body.dark-theme .year-intro,body.dark-theme .info-panel h3,body.dark-theme .info-card strong{color:#f0e7d2}
+body.dark-theme .page{background-color:#222a25;background-image:repeating-linear-gradient(0deg,transparent 0,transparent 31px,#ffffff08 32px)}
+body.dark-theme .book{background:linear-gradient(90deg,#1b231e 0,#222a25 2.2%,#222a25 96%,#1b231e 100%);box-shadow:0 22px 48px #0008,inset 9px 0 13px #0004}
+body.dark-theme .issues-title{background:#29342d;border-color:#465149}
+body.dark-theme .issue,body.dark-theme .favorite-year,body.dark-theme .copy-prices{background:#29342d;color:#eee8dc;border-color:#465149}
+body.dark-theme .issue.owned{background:#203b2a;border-color:#3c9b5b}
+body.dark-theme .issue-image{background:#1b231e;border-color:#566258;color:#c0c9c1}
+body.dark-theme .issue-image:before{border-color:#566258}
+body.dark-theme .issue small,body.dark-theme .favorite-year span,body.dark-theme .year-bar-count,body.dark-theme .month-value,body.dark-theme .month-label{color:#c0c9c1}
+body.dark-theme .years button,body.dark-theme .issue-filters button{background:#29342d;color:#eee8dc;border-color:#566258}
+body.dark-theme .years button.active,body.dark-theme .issue-filters button.active{background:#c49b52;color:#17251f;border-color:#c49b52}
+body.dark-theme .owned-row{background:#29342d;color:#eee8dc;border-color:#465149}
+body.dark-theme .owned-row input,body.dark-theme .copy-price-row input{background:#17201b;color:#eee8dc;border-color:#566258}
+body.dark-theme .progress-ring>div{background:#222a25;color:#eee8dc}
+body.dark-theme .progress-legend,body.dark-theme .progress-legend span{color:#d5ddd5}
+body.dark-theme .year-bar-track,body.dark-theme .month-track{background:#3a453d}
+body.dark-theme .layout-choice-panel,body.dark-theme .account-panel{background:#222a25;color:#eee8dc;border-color:#b18b49}
+body.dark-theme .layout-choice-panel p,body.dark-theme .account-panel p,body.dark-theme .account-panel small{color:#c0c9c1}
+body.dark-theme .layout-choice-options button{background:#29342d;color:#eee8dc;border-color:#566258}
+body.dark-theme .account-panel input{background:#17201b;color:#eee8dc;border-color:#566258}
+body.dark-theme .owned-btn{background:#29342d;color:#f0c2b9;border-color:#a65a50}
+body.dark-theme .owned-btn.active{background:#c49b52;color:#17251f}
+.theme-toggle{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:9000;border:1px solid #c49b52;border-right:0;border-radius:12px 0 0 12px;background:#17251f;color:#fff;padding:13px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;box-shadow:0 4px 18px #0003;font:700 10px Arial,sans-serif}
+.theme-toggle:hover{padding-right:15px;background:#2c4639}
+.theme-toggle .theme-icon{font-size:20px;line-height:1}
+body.dark-theme .theme-toggle{background:#c49b52;color:#17251f}
+@media(max-width:600px){.theme-toggle{padding:11px 8px}.theme-toggle:hover{padding-right:11px}}
+</style></head><body><button class="theme-toggle" id="themeToggle" type="button" aria-label="Activer le mode sombre" aria-pressed="false"><span class="theme-icon" id="themeIcon">☾</span><span id="themeLabel">SOMBRE</span></button>
 <div class="layout-choice" id="layoutChoice" hidden><div class="layout-choice-panel"><div class="brand">LE PETIT VINGTIÈME</div><h2>Comment veux-tu consulter ta collection ?</h2><p>Choisis la présentation qui te convient. Tu pourras changer de version plus tard.</p><div class="layout-choice-options"><button type="button" data-layout-choice="phone"><strong>Version téléphone</strong><span>3 cases par ligne</span></button><button type="button" data-layout-choice="pc"><strong>Version PC</strong><span>5 cases par ligne</span></button></div></div></div><header><div class="brand">Collection historique</div><h1>Le Petit Vingtième</h1><div class="sub">Collection complète · 1928 à 1940</div><div class="collection-total">Mes exemplaires : <strong id="ownedCount">0</strong> / 599</div><nav><button class="active" data-view="home">Accueil</button><button data-view="collection">Ma collection</button><button data-view="owned">Ce que j’ai</button><button data-view="info">Informations</button></nav><div class="account-bar"><span id="accountStatus">Mode invité</span><button id="accountOpen" type="button">Connexion / Inscription</button></div><button class="layout-change" id="changeLayout" type="button">Changer de version</button></header>
 <main>
 <section class="view" id="home"><div class="welcome"><h2>Bienvenue dans ta collection</h2><p>Retrouve les différentes années du journal <em>Le Petit Vingtième</em> dans un livre interactif. Chaque année présente tous les numéros recensés. Les reproductions qui ne sont pas encore vérifiées ne sont pas inventées.</p><button class="open-book" id="openBook">Ouvrir ma collection →</button></div></section>
@@ -420,4 +454,27 @@ $("accountLogout").addEventListener("click",async()=>{
 });
 if(accountToken){accountRequest("/api/me").then(async data=>{updateAccountStatus(data.user.username);await loadAccountCollection();}).catch(()=>{accountToken="";localStorage.removeItem("pv-account-token");updateAccountStatus("");});}
 
+
+/* Préférence d'affichage clair/sombre */
+(function(){
+ const button=document.getElementById("themeToggle");
+ const icon=document.getElementById("themeIcon");
+ const label=document.getElementById("themeLabel");
+ if(!button)return;
+ function applyTheme(dark){
+  document.body.classList.toggle("dark-theme",dark);
+  button.setAttribute("aria-pressed",String(dark));
+  button.setAttribute("aria-label",dark?"Activer le mode clair":"Activer le mode sombre");
+  icon.textContent=dark?"☀":"☾";
+  label.textContent=dark?"CLAIR":"SOMBRE";
+ }
+ let saved="light";
+ try{saved=localStorage.getItem("pv-theme")||"light";}catch(e){}
+ applyTheme(saved==="dark");
+ button.addEventListener("click",()=>{
+  const dark=!document.body.classList.contains("dark-theme");
+  applyTheme(dark);
+  try{localStorage.setItem("pv-theme",dark?"dark":"light");}catch(e){}
+ });
+})();
 </script></body></html>
