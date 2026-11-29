@@ -523,7 +523,7 @@ function renderPage(){
  $('imageName').textContent='ARCHIVES DU PETIT VINGTIÈME';
  $('yearIntro').innerHTML='<div>'+p.year+' — '+p.name+'</div><p class="year-intro-text">'+p.text+'</p>';
  $('issuesTitle').textContent=p.count+' numéros recensés pour '+p.year;
- $('issues').style.gridTemplateColumns='repeat('+(displayMode==='phone'?3:5)+',minmax(0,1fr))';
+ $('issues').style.gridTemplateColumns='repeat('+(displayMode==='phone'?3:4)+',minmax(0,1fr))';
  $('archiveLink').href=archivePages[p.year];
  $('issues').innerHTML=Array.from({length:p.count},(_,i)=>{const issueNum=p.year===1929?i+10:i+1,num=String(issueNum).padStart(2,'0'),key=p.year+'-'+num,has=ownedIssues.includes(key);return '<article class="issue '+(has?'owned':'')+'" style="--card-index:'+i+'"><button class="issue-select" type="button" data-owned="'+key+'" aria-pressed="'+has+'"><div class="issue-image" aria-hidden="true"></div><strong>Numéro '+num+'</strong></button></article>'}).join('');
  $('counter').textContent=(current+1)+' / '+pages.length;
