@@ -144,6 +144,13 @@ body.dark-theme .owned-btn.active{background:#c49b52;color:#17251f}
 .theme-toggle .theme-icon{font-size:20px;line-height:1}
 body.dark-theme .theme-toggle{background:#c49b52;color:#17251f}
 @media(max-width:600px){.theme-toggle{padding:11px 8px}.theme-toggle:hover{padding-right:11px}}
+
+/* Cadre agrandi et bouton Détails supprimé */
+.issue-select{display:flex;flex:1;flex-direction:column;justify-content:stretch;min-height:0}
+.issue-select .issue-image{flex:1;height:auto;min-height:126px;width:100%;margin-bottom:8px}
+.issue-select strong{flex:none;margin-top:0}
+.issue-details{display:none!important}
+@media(max-width:600px){.issue-select .issue-image{width:78%;align-self:center}}
 </style></head><body><button class="theme-toggle" id="themeToggle" type="button" aria-label="Activer le mode sombre" aria-pressed="false"><span class="theme-icon" id="themeIcon">☾</span><span id="themeLabel">SOMBRE</span></button>
 <div class="layout-choice" id="layoutChoice" hidden><div class="layout-choice-panel"><div class="brand">LE PETIT VINGTIÈME</div><h2>Comment veux-tu consulter ta collection ?</h2><p>Choisis la présentation qui te convient. Tu pourras changer de version plus tard.</p><div class="layout-choice-options"><button type="button" data-layout-choice="phone"><strong>Version téléphone</strong><span>3 cases par ligne</span></button><button type="button" data-layout-choice="pc"><strong>Version PC</strong><span>5 cases par ligne</span></button></div></div></div><header><div class="brand">Collection historique</div><h1>Le Petit Vingtième</h1><div class="sub">Collection complète · 1928 à 1940</div><div class="collection-total">Mes exemplaires : <strong id="ownedCount">0</strong> / 599</div><nav><button class="active" data-view="home">Accueil</button><button data-view="collection">Ma collection</button><button data-view="owned">Ce que j’ai</button><button data-view="info">Informations</button></nav><div class="account-bar"><span id="accountStatus">Mode invité</span><button id="accountOpen" type="button">Connexion / Inscription</button></div><button class="layout-change" id="changeLayout" type="button">Changer de version</button></header>
 <main>
@@ -518,7 +525,7 @@ function renderPage(){
  $('issuesTitle').textContent=p.count+' numéros recensés pour '+p.year;
  $('issues').style.gridTemplateColumns='repeat('+(displayMode==='phone'?3:5)+',minmax(0,1fr))';
  $('archiveLink').href=archivePages[p.year];
- $('issues').innerHTML=Array.from({length:p.count},(_,i)=>{const issueNum=p.year===1929?i+10:i+1,num=String(issueNum).padStart(2,'0'),key=p.year+'-'+num,has=ownedIssues.includes(key);return '<article class="issue '+(has?'owned':'')+'" style="--card-index:'+i+'"><button class="issue-select" type="button" data-owned="'+key+'" aria-pressed="'+has+'"><div class="issue-image" aria-hidden="true"></div><strong>Numéro '+num+'</strong></button><button class="issue-details" type="button" data-details-year="'+p.year+'" data-details-num="'+num+'">Détails</button></article>'}).join('');
+ $('issues').innerHTML=Array.from({length:p.count},(_,i)=>{const issueNum=p.year===1929?i+10:i+1,num=String(issueNum).padStart(2,'0'),key=p.year+'-'+num,has=ownedIssues.includes(key);return '<article class="issue '+(has?'owned':'')+'" style="--card-index:'+i+'"><button class="issue-select" type="button" data-owned="'+key+'" aria-pressed="'+has+'"><div class="issue-image" aria-hidden="true"></div><strong>Numéro '+num+'</strong></button></article>'}).join('');
  $('counter').textContent=(current+1)+' / '+pages.length;
  $('prev').disabled=current===0;$('next').disabled=current===pages.length-1;
  document.querySelectorAll('.years button').forEach((b,i)=>b.classList.toggle('active',i===current));
