@@ -107,7 +107,7 @@ main{max-width:1060px;margin:30px auto;padding:0 16px}.view.hidden{display:none}
 .account-message{min-height:18px;color:#8b382f!important}
 .account-panel small{display:block;margin-top:14px;font-size:11px;line-height:1.5;color:#747b72}
 @media(max-width:600px){.account-panel{padding:22px}}
-</style></head><body>
+ .issue-image img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}</style></head><body>
 <div class="layout-choice" id="layoutChoice" hidden><div class="layout-choice-panel"><div class="brand">LE PETIT VINGTIÈME</div><h2>Comment veux-tu consulter ta collection ?</h2><p>Choisis la présentation qui te convient. Tu pourras changer de version plus tard.</p><div class="layout-choice-options"><button type="button" data-layout-choice="phone"><strong>Version téléphone</strong><span>3 cases par ligne</span></button><button type="button" data-layout-choice="pc"><strong>Version PC</strong><span>5 cases par ligne</span></button></div></div></div><header><div class="brand">Collection historique</div><h1>Le Petit Vingtième</h1><div class="sub">Collection complète · 1928 à 1940</div><div class="collection-total">Mes exemplaires : <strong id="ownedCount">0</strong> / 599</div><nav><button class="active" data-view="home">Accueil</button><button data-view="collection">Ma collection</button><button data-view="owned">Ce que j’ai</button><button data-view="info">Informations</button></nav><div class="account-bar"><span id="accountStatus">Mode invité</span><button id="accountOpen" type="button">Connexion / Inscription</button></div><button class="layout-change" id="changeLayout" type="button">Changer de version</button></header>
 <main>
 <section class="view" id="home"><div class="welcome"><h2>Bienvenue dans ta collection</h2><p>Retrouve les différentes années du journal <em>Le Petit Vingtième</em> dans un livre interactif. Chaque année présente tous les numéros recensés. Les reproductions qui ne sont pas encore vérifiées ne sont pas inventées.</p><button class="open-book" id="openBook">Ouvrir ma collection →</button></div></section>
@@ -221,6 +221,9 @@ function applyIssueFilter(){
  document.querySelectorAll("#issueFilters button").forEach(button=>button.classList.toggle("active",button.dataset.filter===issueFilter));
 }
 document.querySelectorAll("#issueFilters button").forEach(button=>button.addEventListener("click",()=>{issueFilter=button.dataset.filter;applyIssueFilter();}));
+const issueImages={
+ "1928-01":"https://bellier.co/petits%20vingtiemes/pv1928/192801/011928p1.jpg"
+};
 function renderPage(){
  const p=pages[current];
  $('bookPage').setAttribute('data-folio','PAGE '+String(current+1).padStart(2,'0'));
@@ -229,7 +232,7 @@ function renderPage(){
  $('issuesTitle').textContent=p.count+' numéros recensés pour '+p.year;
  $('issues').style.gridTemplateColumns='repeat('+(displayMode==='phone'?3:5)+',minmax(0,1fr))';
  $('archiveLink').href=archivePages[p.year];
- $('issues').innerHTML=Array.from({length:p.count},(_,i)=>{const num=String(i+1).padStart(2,'0'),key=p.year+'-'+num,has=ownedIssues.includes(key);return '<div class="issue '+(has?'owned':'')+'" style="--card-index:'+i+'" data-owned="'+key+'" role="button" tabindex="0" aria-pressed="'+has+'"><div class="issue-image">IMAGE</div><strong>Numéro '+num+'</strong></div>'}).join('');
+ $('issues').innerHTML=Array.from({length:p.count},(_,i)=>{const num=String(i+1).padStart(2,'0'),key=p.year+'-'+num,has=ownedIssues.includes(key);const image=issueImages[key];return '<div class="issue '+(has?'owned':'')+'" style="--card-index:'+i+'" data-owned="'+key+'" role="button" tabindex="0" aria-pressed="'+has+'"><div class="issue-image">'+(image?'<img src="'+image+'" alt="Première page du Petit Vingtième, numéro '+num+' de '+p.year+'" loading="lazy">':'IMAGE')+'</div><strong>Numéro '+num+'</strong></div>'}).join('');
  $('counter').textContent=(current+1)+' / '+pages.length;
  $('prev').disabled=current===0;$('next').disabled=current===pages.length-1;
  document.querySelectorAll('.years button').forEach((b,i)=>b.classList.toggle('active',i===current));
