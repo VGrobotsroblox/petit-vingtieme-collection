@@ -47,7 +47,7 @@ async function auth(req,res,next){
   req.user=result.rows[0];req.token=token;next();
  }catch(e){next(e)}
 }
-app.get("/api/health",(req,res)=>res.status(dbUrl?200:503).json({ok:!!dbUrl,database:!!dbUrl}));
+app.get("/api/health",async(req,res)=>{try{if(!dbUrl)return res.status(503).json({ok:false,database:false});await pool.query("SELECT 1");res.json({ok:true,database:true});}catch(e){res.status(503).json({ok:false,database:false});}});
 app.post("/api/register",authLimit,async(req,res,next)=>{
  try{
   const username=String(req.body.username||"").trim().toLowerCase();
