@@ -967,7 +967,7 @@ function renderPage(){
  const p=pages[current];
  $('bookPage').setAttribute('data-folio','PAGE '+String(current+1).padStart(2,'0'));
  $('imageName').textContent='ARCHIVES DU PETIT VINGTIÈME';
- $('yearIntro').innerHTML='<div>'+p.year+' — '+p.name+'</div><p class="year-intro-text">'+p.text+'</p>';
+ $('yearIntro').innerHTML='<div>'+p.year+'</div>';
  $('issuesTitle').textContent=p.count+' numéros recensés pour '+p.year;
  $('issues').style.gridTemplateColumns='repeat('+(displayMode==='phone'?2:4)+',minmax(0,1fr))';
  $('issues').innerHTML=Array.from({length:p.count},(_,i)=>{const issueNum=p.year===1929?i+10:i+1,num=String(issueNum).padStart(2,'0'),key=p.year+'-'+num,has=ownedIssues.includes(key),image=issueImages[key];return '<article class="issue '+(has?'owned':'')+'" style="--card-index:'+i+'"><button class="issue-select" type="button" data-owned="'+key+'" aria-pressed="'+has+'"><div class="issue-image" aria-hidden="true">'+(image?'<img src="'+image+'" alt="Couverture du numéro '+num+'" loading="lazy">':'')+'</div><strong>Numéro '+num+'</strong></button></article>'}).join('');
