@@ -518,7 +518,7 @@ function renderPage(){
  $('issuesTitle').textContent=p.count+' numéros recensés pour '+p.year;
  $('issues').style.gridTemplateColumns='repeat('+(displayMode==='phone'?3:5)+',minmax(0,1fr))';
  $('archiveLink').href=archivePages[p.year];
- $('issues').innerHTML=Array.from({length:p.count},(_,i)=>{const issueNum=p.year===1929?i+10:i+1,num=String(issueNum).padStart(2,'0'),key=p.year+'-'+num,has=ownedIssues.includes(key);return '<article class="issue '+(has?'owned':'')+'" style="--card-index:'+i+'"><button class="issue-select" type="button" data-owned="'+key+'" aria-pressed="'+has+'"><strong>Numéro '+num+'</strong></button><button class="issue-details" type="button" data-details-year="'+p.year+'" data-details-num="'+num+'">Détails</button></article>'}).join('');
+ $('issues').innerHTML=Array.from({length:p.count},(_,i)=>{const issueNum=p.year===1929?i+10:i+1,num=String(issueNum).padStart(2,'0'),key=p.year+'-'+num,has=ownedIssues.includes(key);return '<article class="issue '+(has?'owned':'')+'" style="--card-index:'+i+'"><button class="issue-select" type="button" data-owned="'+key+'" aria-pressed="'+has+'"><div class="issue-image" aria-hidden="true"></div><strong>Numéro '+num+'</strong></button><button class="issue-details" type="button" data-details-year="'+p.year+'" data-details-num="'+num+'">Détails</button></article>'}).join('');
  $('counter').textContent=(current+1)+' / '+pages.length;
  $('prev').disabled=current===0;$('next').disabled=current===pages.length-1;
  document.querySelectorAll('.years button').forEach((b,i)=>b.classList.toggle('active',i===current));
