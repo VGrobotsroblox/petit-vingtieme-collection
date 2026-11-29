@@ -253,6 +253,164 @@ function applyIssueFilter(){
 }
 document.querySelectorAll("#issueFilters button").forEach(button=>button.addEventListener("click",()=>{issueFilter=button.dataset.filter;applyIssueFilter();}));
 const issueImages={
+ "1938-01":"PV1938_files/p1.jpg",
+ "1938-02":"PV1938_files/p1(1).jpg",
+ "1938-03":"PV1938_files/p1(2).jpg",
+ "1938-04":"PV1938_files/p1(3).jpg",
+ "1938-05":"PV1938_files/p1(4).jpg",
+ "1938-06":"PV1938_files/p1(5).jpg",
+ "1938-07":"PV1938_files/p1(6).jpg",
+ "1938-08":"PV1938_files/p1(7).jpg",
+ "1938-09":"PV1938_files/p1(8).jpg",
+ "1938-10":"PV1938_files/p1(9).jpg",
+ "1938-11":"PV1938_files/p1(10).jpg",
+ "1938-12":"PV1938_files/121938P1.jpg",
+ "1938-13":"PV1938_files/p1(11).jpg",
+ "1938-14":"PV1938_files/p1(12).jpg",
+ "1938-15":"PV1938_files/p1(13).jpg",
+ "1938-16":"PV1938_files/p1(14).jpg",
+ "1938-17":"PV1938_files/171938P1.jpg",
+ "1938-18":"PV1938_files/p1(15).jpg",
+ "1938-19":"PV1938_files/p1(16).jpg",
+ "1938-20":"PV1938_files/p1(17).jpg",
+ "1938-21":"PV1938_files/p1(18).jpg",
+ "1938-22":"PV1938_files/221938p1.JPG",
+ "1938-23":"PV1938_files/p1(19).jpg",
+ "1938-24":"PV1938_files/p1(20).jpg",
+ "1938-25":"PV1938_files/p1(21).jpg",
+ "1938-26":"PV1938_files/p1(22).JPG",
+ "1938-27":"PV1938_files/p1(23).JPG",
+ "1938-28":"PV1938_files/p1(24).JPG",
+ "1938-29":"PV1938_files/p1(25).JPG",
+ "1938-30":"PV1938_files/p1(26).JPG",
+ "1938-31":"PV1938_files/p1(27).JPG",
+ "1938-32":"PV1938_files/19380811p1.jpg",
+ "1938-33":"PV1938_files/331938p1.jpg",
+ "1938-34":"PV1938_files/p1(28).JPG",
+ "1938-35":"PV1938_files/p1(29).jpg",
+ "1938-36":"PV1938_files/p1(30).jpg",
+ "1938-37":"PV1938_files/p1(31).JPG",
+ "1938-38":"PV1938_files/381938p1.jpg",
+ "1938-39":"PV1938_files/p1(32).JPG",
+ "1938-40":"PV1938_files/401938p1.jpg",
+ "1938-41":"PV1938_files/411938p1.jpg",
+ "1938-42":"PV1938_files/p1(33).JPG",
+ "1938-43":"PV1938_files/p1(34).JPG",
+ "1938-44":"PV1938_files/p1(35).JPG",
+ "1938-45":"PV1938_files/p1(36).JPG",
+ "1938-46":"PV1938_files/p1(37).JPG",
+ "1938-47":"PV1938_files/p1(38).JPG",
+ "1938-48":"PV1938_files/p1(39).JPG",
+ "1938-49":"PV1938_files/p1(40).JPG",
+ "1938-50":"PV1938_files/501938p1.jpg",
+ "1938-52":"PV1938_files/Page1.jpg",
+
+ "1937-01":"PV1937_files/P1.jpg",
+ "1937-02":"PV1937_files/P1(1).jpg",
+ "1937-03":"PV1937_files/P1(2).jpg",
+ "1937-04":"PV1937_files/P1(3).jpg",
+ "1937-05":"PV1937_files/P1(4).jpg",
+ "1937-06":"PV1937_files/P1(5).jpg",
+ "1937-07":"PV1937_files/P1(6).jpg",
+ "1937-08":"PV1937_files/P1(7).jpg",
+ "1937-09":"PV1937_files/P1(8).jpg",
+ "1937-10":"PV1937_files/P1(9).jpg",
+ "1937-11":"PV1937_files/P1(10).jpg",
+ "1937-12":"PV1937_files/P1(11).jpg",
+ "1937-13":"PV1937_files/131937P1.jpg",
+ "1937-14":"PV1937_files/P1(12).jpg",
+ "1937-15":"PV1937_files/P1(13).jpg",
+ "1937-16":"PV1937_files/P1(14).jpg",
+ "1937-17":"PV1937_files/P1(15).JPG",
+ "1937-18":"PV1937_files/P1(16).jpg",
+ "1937-19":"PV1937_files/P1(17).jpg",
+ "1937-20":"PV1937_files/P1(18).jpg",
+ "1937-21":"PV1937_files/P1(19).jpg",
+ "1937-22":"PV1937_files/P1(20).jpg",
+ "1937-23":"PV1937_files/P1(21).JPG",
+ "1937-24":"PV1937_files/P1(22).jpg",
+ "1937-25":"PV1937_files/P1(23).jpg",
+ "1937-26":"PV1937_files/P1(24).JPG",
+ "1937-27":"PV1937_files/P1(25).JPG",
+ "1937-28":"PV1937_files/P1(26).jpg",
+ "1937-29":"PV1937_files/P1(27).JPG",
+ "1937-30":"PV1937_files/P1(28).jpg",
+ "1937-31":"PV1937_files/P1(29).jpg",
+ "1937-32":"PV1937_files/P1(30).jpg",
+ "1937-33":"PV1937_files/331937P1.jpg",
+ "1937-34":"PV1937_files/P1(31).jpg",
+ "1937-35":"PV1937_files/P1(32).jpg",
+ "1937-36":"PV1937_files/P1(33).jpg",
+ "1937-37":"PV1937_files/P1(34).jpg",
+ "1937-38":"PV1937_files/381937P1.jpg",
+ "1937-39":"PV1937_files/39P1.jpg",
+ "1937-40":"PV1937_files/P1(35).jpg",
+ "1937-41":"PV1937_files/P1(36).jpg",
+ "1937-42":"PV1937_files/P1(37).jpg",
+ "1937-43":"PV1937_files/P1(38).jpg",
+ "1937-44":"PV1937_files/P1(39).jpg",
+ "1937-45":"PV1937_files/P1(40).jpg",
+ "1937-46":"PV1937_files/P1(41).jpg",
+ "1937-47":"PV1937_files/P1(42).jpg",
+ "1937-48":"PV1937_files/P1(43).jpg",
+ "1937-49":"PV1937_files/P1(44).jpg",
+ "1937-50":"PV1937_files/P1(45).jpg",
+ "1937-51":"PV1937_files/51P1.jpg",
+ "1937-52":"PV1937_files/P1(46).jpg",
+
+ "1936-01":"PV1936_files/P1.jpg",
+ "1936-02":"PV1936_files/P1(1).jpg",
+ "1936-03":"PV1936_files/P1(2).jpg",
+ "1936-04":"PV1936_files/P1(3).jpg",
+ "1936-05":"PV1936_files/P1(4).jpg",
+ "1936-06":"PV1936_files/P1(5).jpg",
+ "1936-07":"PV1936_files/P1(6).jpg",
+ "1936-08":"PV1936_files/P1(7).jpg",
+ "1936-09":"PV1936_files/P1(8).jpg",
+ "1936-10":"PV1936_files/P1(9).jpg",
+ "1936-11":"PV1936_files/P1(10).jpg",
+ "1936-12":"PV1936_files/P1(11).jpg",
+ "1936-13":"PV1936_files/P1(12).jpg",
+ "1936-14":"PV1936_files/P1(13).jpg",
+ "1936-15":"PV1936_files/P1(14).jpg",
+ "1936-16":"PV1936_files/P1(15).jpg",
+ "1936-17":"PV1936_files/171936p1.jpg",
+ "1936-18":"PV1936_files/P1(16).jpg",
+ "1936-19":"PV1936_files/P1(17).jpg",
+ "1936-20":"PV1936_files/P1(18).jpg",
+ "1936-21":"PV1936_files/P1(19).jpg",
+ "1936-22":"PV1936_files/P1(20).jpg",
+ "1936-23":"PV1936_files/P1(21).jpg",
+ "1936-24":"PV1936_files/P1(22).jpg",
+ "1936-25":"PV1936_files/P1(23).jpg",
+ "1936-26":"PV1936_files/P1(24).jpg",
+ "1936-27":"PV1936_files/P1(25).jpg",
+ "1936-28":"PV1936_files/P1(26).jpg",
+ "1936-29":"PV1936_files/P1(27).jpg",
+ "1936-30":"PV1936_files/P1(28).jpg",
+ "1936-31":"PV1936_files/P1(29).jpg",
+ "1936-32":"PV1936_files/P1(30).jpg",
+ "1936-33":"PV1936_files/P1(31).jpg",
+ "1936-34":"PV1936_files/P1(32).jpg",
+ "1936-35":"PV1936_files/P1(33).JPG",
+ "1936-36":"PV1936_files/361936P1.jpg",
+ "1936-37":"PV1936_files/P1(34).jpg",
+ "1936-38":"PV1936_files/P1(35).jpg",
+ "1936-39":"PV1936_files/P1(36).jpg",
+ "1936-40":"PV1936_files/P1(37).jpg",
+ "1936-41":"PV1936_files/P1(38).jpg",
+ "1936-42":"PV1936_files/P1(39).jpg",
+ "1936-43":"PV1936_files/P1(40).jpg",
+ "1936-44":"PV1936_files/P1(41).jpg",
+ "1936-45":"PV1936_files/P1(42).jpg",
+ "1936-46":"PV1936_files/P1(43).jpg",
+ "1936-47":"PV1936_files/P1(44).jpg",
+ "1936-48":"PV1936_files/P1(45).jpg",
+ "1936-49":"PV1936_files/P1(46).jpg",
+ "1936-50":"PV1936_files/P1(47).jpg",
+ "1936-51":"PV1936_files/P1(48).jpg",
+ "1936-52":"PV1936_files/P1(49).jpg",
+
 
 
  "1928-01":"PV1928_files/011928p1.jpg",
@@ -605,110 +763,57 @@ const issueImages={
  "1935-10":"PV1935_files/P1(9).jpg",
  "1935-51":"PV1935_files/P1(50).jpg",
  "1935-52":"PV1935_files/P1(51).jpg",
- "1936-17":"PV1936_files/171936p1.jpg",
- "1936-36":"PV1936_files/361936P1.jpg",
- "1936-01":"PV1936_files/P1(1).jpg",
- "1936-02":"PV1936_files/P1(2).jpg",
- "1936-03":"PV1936_files/P1(3).jpg",
- "1936-04":"PV1936_files/P1(4).jpg",
- "1936-05":"PV1936_files/P1(5).jpg",
- "1936-06":"PV1936_files/P1(6).jpg",
- "1936-07":"PV1936_files/P1(7).jpg",
- "1936-08":"PV1936_files/P1(8).jpg",
- "1936-09":"PV1936_files/P1(10).jpg",
- "1936-10":"PV1936_files/P1(11).jpg",
- "1936-11":"PV1936_files/P1(12).jpg",
- "1936-12":"PV1936_files/P1(13).jpg",
- "1936-13":"PV1936_files/P1(14).jpg",
- "1936-14":"PV1936_files/P1(15).jpg",
- "1936-15":"PV1936_files/P1(16).jpg",
- "1936-16":"PV1936_files/P1(17).jpg",
- "1936-18":"PV1936_files/P1(18).jpg",
- "1936-19":"PV1936_files/P1(19).jpg",
- "1936-20":"PV1936_files/P1(20).jpg",
- "1936-21":"PV1936_files/P1(21).jpg",
- "1936-22":"PV1936_files/P1(22).jpg",
- "1936-23":"PV1936_files/P1(23).jpg",
- "1936-24":"PV1936_files/P1(24).jpg",
- "1936-25":"PV1936_files/P1(25).jpg",
- "1936-26":"PV1936_files/P1(26).jpg",
- "1936-27":"PV1936_files/P1(27).jpg",
- "1936-28":"PV1936_files/P1(28).jpg",
- "1936-29":"PV1936_files/P1(29).jpg",
- "1936-30":"PV1936_files/P1(30).jpg",
- "1936-31":"PV1936_files/P1(31).jpg",
- "1936-32":"PV1936_files/P1(32).jpg",
- "1936-33":"PV1936_files/P1(33).JPG",
- "1936-34":"PV1936_files/P1(34).jpg",
- "1936-35":"PV1936_files/P1(35).jpg",
- "1936-37":"PV1936_files/P1(36).jpg",
- "1936-38":"PV1936_files/P1(37).jpg",
- "1936-39":"PV1936_files/P1(38).jpg",
- "1936-40":"PV1936_files/P1(39).jpg",
- "1936-41":"PV1936_files/P1(40).jpg",
- "1936-42":"PV1936_files/P1(41).jpg",
- "1936-43":"PV1936_files/P1(42).jpg",
- "1936-44":"PV1936_files/P1(43).jpg",
- "1936-45":"PV1936_files/P1(44).jpg",
- "1936-46":"PV1936_files/P1(45).jpg",
- "1936-47":"PV1936_files/P1(46).jpg",
- "1936-48":"PV1936_files/P1(47).jpg",
- "1936-49":"PV1936_files/P1(48).jpg",
- "1936-50":"PV1936_files/P1(49).jpg",
- "1936-51":"PV1936_files/P1.jpg",
- "1936-52":"PV1936_files/P1(9).jpg",
- "1937-13":"PV1937_files/131937P1.jpg",
- "1937-33":"PV1937_files/331937P1.jpg",
- "1937-38":"PV1937_files/381937P1.jpg",
- "1937-39":"PV1937_files/39P1.jpg",
- "1937-51":"PV1937_files/51P1.jpg",
- "1937-01":"PV1937_files/P1(1).jpg",
- "1937-02":"PV1937_files/P1(2).jpg",
- "1937-03":"PV1937_files/P1(3).jpg",
- "1937-04":"PV1937_files/P1(4).jpg",
- "1937-05":"PV1937_files/P1(5).jpg",
- "1937-06":"PV1937_files/P1(6).jpg",
- "1937-07":"PV1937_files/P1(10).jpg",
- "1937-08":"PV1937_files/P1(11).jpg",
- "1937-09":"PV1937_files/P1(12).jpg",
- "1937-10":"PV1937_files/P1(13).jpg",
- "1937-11":"PV1937_files/P1(14).jpg",
- "1937-12":"PV1937_files/P1(15).JPG",
- "1937-14":"PV1937_files/P1(16).jpg",
- "1937-15":"PV1937_files/P1(17).jpg",
- "1937-16":"PV1937_files/P1(18).jpg",
- "1937-17":"PV1937_files/P1(19).jpg",
- "1937-18":"PV1937_files/P1(20).jpg",
- "1937-19":"PV1937_files/P1(21).JPG",
- "1937-20":"PV1937_files/P1(22).jpg",
- "1937-21":"PV1937_files/P1(23).jpg",
- "1937-22":"PV1937_files/P1(24).JPG",
- "1937-23":"PV1937_files/P1(25).JPG",
- "1937-24":"PV1937_files/P1(26).jpg",
- "1937-25":"PV1937_files/P1(27).JPG",
- "1937-26":"PV1937_files/P1(28).jpg",
- "1937-27":"PV1937_files/P1(29).jpg",
- "1937-28":"PV1937_files/P1(30).jpg",
- "1937-29":"PV1937_files/P1(31).jpg",
- "1937-30":"PV1937_files/P1(32).jpg",
- "1937-31":"PV1937_files/P1(33).jpg",
- "1937-32":"PV1937_files/P1(34).jpg",
- "1937-34":"PV1937_files/P1(35).jpg",
- "1937-35":"PV1937_files/P1(36).jpg",
- "1937-36":"PV1937_files/P1(37).jpg",
- "1937-37":"PV1937_files/P1(38).jpg",
- "1937-40":"PV1937_files/P1(39).jpg",
- "1937-41":"PV1937_files/P1(40).jpg",
- "1937-42":"PV1937_files/P1(41).jpg",
- "1937-43":"PV1937_files/P1(42).jpg",
- "1937-44":"PV1937_files/P1(43).jpg",
- "1937-45":"PV1937_files/P1(44).jpg",
- "1937-46":"PV1937_files/P1(45).jpg",
- "1937-47":"PV1937_files/P1(46).jpg",
- "1937-48":"PV1937_files/P1(7).jpg",
- "1937-49":"PV1937_files/P1(8).jpg",
- "1937-50":"PV1937_files/P1(9).jpg",
- "1937-52":"PV1937_files/P1.jpg",
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
  "1939-01":"PV1939_files/P1(1).jpg",
  "1939-02":"PV1939_files/P1(2).jpg",
@@ -766,45 +871,44 @@ const issueImages={
  "1940-17":"PV1940_files/P1(16).jpg",
  "1940-18":"PV1940_files/P1(17).jpg",
  "1940-19":"PV1940_files/P1(18).jpg",
- "1938-12":"PV1938_files/121938P1.jpg",
- "1938-17":"PV1938_files/171938P1.jpg",
- "1938-22":"PV1938_files/221938p1.JPG",
- "1938-33":"PV1938_files/331938p1.jpg",
- "1938-38":"PV1938_files/381938p1.jpg",
- "1938-40":"PV1938_files/401938p1.jpg",
- "1938-41":"PV1938_files/411938p1.jpg",
- "1938-50":"PV1938_files/501938p1.jpg",
- "1938-32":"PV1938_files/19380811p1.jpg",
- "1938-01":"PV1938_files/p1(1).jpg",
- "1938-02":"PV1938_files/p1(2).jpg",
- "1938-03":"PV1938_files/p1(3).jpg",
- "1938-04":"PV1938_files/p1(10).jpg",
- "1938-05":"PV1938_files/p1(11).jpg",
- "1938-06":"PV1938_files/p1(12).jpg",
- "1938-07":"PV1938_files/p1(13).jpg",
- "1938-08":"PV1938_files/p1(14).jpg",
- "1938-09":"PV1938_files/p1(15).jpg",
- "1938-10":"PV1938_files/p1(16).jpg",
- "1938-11":"PV1938_files/p1(17).jpg",
- "1938-13":"PV1938_files/p1(18).jpg",
- "1938-14":"PV1938_files/p1(19).jpg",
- "1938-15":"PV1938_files/p1(20).jpg",
- "1938-16":"PV1938_files/p1(21).jpg",
- "1938-18":"PV1938_files/p1(22).JPG",
- "1938-19":"PV1938_files/p1(23).JPG",
- "1938-20":"PV1938_files/p1(24).JPG",
- "1938-21":"PV1938_files/p1(25).JPG",
- "1938-23":"PV1938_files/p1(26).JPG",
- "1938-24":"PV1938_files/p1(27).JPG",
- "1938-25":"PV1938_files/p1(28).JPG",
- "1938-26":"PV1938_files/p1(29).jpg",
- "1938-27":"PV1938_files/p1(30).jpg",
- "1938-28":"PV1938_files/p1(31).JPG",
- "1938-29":"PV1938_files/p1(32).JPG",
- "1938-30":"PV1938_files/p1(33).JPG",
- "1938-31":"PV1938_files/p1(34).JPG",
- "1938-34":"PV1938_files/p1(35).JPG",
- "1938-35":"PV1938_files/p1(36).JPG",
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
  "1933-01":"PV1933_files/P1.jpg",
  "1933-05":"PV1933_files/P1(4).jpg",
  "1933-06":"PV1933_files/P1(5).jpg",
@@ -828,18 +932,17 @@ const issueImages={
  "1933-50":"PV1933_files/P1(48).jpg",
  "1933-51":"PV1933_files/P1(49).jpg",
  "1933-52":"PV1933_files/P1(50).jpg",
- "1938-36":"PV1938_files/p1.jpg",
- "1938-37":"PV1938_files/p1(4).jpg",
- "1938-39":"PV1938_files/p1(5).jpg",
- "1938-42":"PV1938_files/p1(6).jpg",
- "1938-43":"PV1938_files/p1(7).jpg",
- "1938-44":"PV1938_files/p1(8).jpg",
- "1938-45":"PV1938_files/p1(9).jpg",
- "1938-46":"PV1938_files/p1(37).JPG",
- "1938-47":"PV1938_files/p1(38).JPG",
- "1938-48":"PV1938_files/p1(39).JPG",
- "1938-49":"PV1938_files/p1(40).JPG",
- "1938-51":"PV1938_files/Page1.jpg",
+
+
+
+
+
+
+
+
+
+
+
   "1939-38": "PV1939_files/P1.jpg",
   "1939-39": "PV1939_files/P1(5).jpg",
   "1939-40": "PV1939_files/P1(6).jpg",
