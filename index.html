@@ -108,6 +108,9 @@ main{max-width:1060px;margin:30px auto;padding:0 16px}.view.hidden{display:none}
 .account-panel small{display:block;margin-top:14px;font-size:11px;line-height:1.5;color:#747b72}
 @media(max-width:600px){.account-panel{padding:22px}}
  .issue-image img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
+.issue-select{all:unset;display:block;width:100%;cursor:pointer;text-align:center;border-radius:3px}.issue-select:focus-visible{outline:3px solid #c49b52;outline-offset:3px}.issue-select .issue-image{width:100%}.issue-details{display:block;width:100%;margin-top:8px;padding:7px;border:1px solid #c49b52;border-radius:4px;background:#f7f2e7;color:#344138;font:600 11px Arial,sans-serif;cursor:pointer}.issue-details:hover{background:#eee2c8}
+.details-modal{position:fixed;inset:0;z-index:12000;background:#101a16dd;display:flex;align-items:center;justify-content:center;padding:18px}.details-modal[hidden]{display:none}.details-panel{position:relative;width:min(560px,100%);max-height:85vh;overflow:auto;background:#fffdf6;color:#17251f;border:1px solid #c49b52;border-radius:12px;padding:26px;box-shadow:0 20px 60px #0005;font-family:Arial,sans-serif}.details-panel h2{font:500 25px Georgia,serif;margin:4px 38px 18px 0}.details-panel h3{font-size:15px;margin-top:22px}.details-panel p{font-size:13px;line-height:1.6}.details-panel .source-note{color:#667168}.details-panel .price-chart{padding:18px;border:1px dashed #c9bea9;border-radius:7px;color:#667168;font-size:12px}.details-close{position:absolute;right:13px;top:10px;border:0;background:transparent;font-size:27px;cursor:pointer;color:#526057}
+body.dark-theme .issue-details{background:#29352d;color:#e8e4d9;border-color:#8f7547}body.dark-theme .details-panel{background:#222a25;color:#e8e4d9;border-color:#8f7547}body.dark-theme .details-panel .source-note{color:#bdc6bd}body.dark-theme .details-panel .price-chart{border-color:#566258;color:#bdc6bd}
 /* Mode sombre activable depuis le bord droit */
 body.dark-theme{--ink:#e8e4d9;--paper:#171d1a;--sheet:#222a25;--line:#465149;background:#141a17;color:#e8e4d9}
 body.dark-theme header{background:#0d1411;border-bottom-color:#b18b49}
@@ -163,10 +166,11 @@ body.dark-theme .theme-toggle{background:#c49b52;color:#17251f}
   <article class="info-panel"><h3>Mes années les plus complètes</h3><div id="favoriteYears" class="favorite-years"></div></article>
  </div>
  <article class="info-panel year-panel"><h3>Numéros possédés par année</h3><div id="yearBars" class="year-bars"></div></article><article class="info-panel evolution-panel"><h3>Évolution de ma collection</h3><p class="evolution-subtitle">Numéros ajoutés, mois par mois, sur les 12 derniers mois</p><div id="monthlyBars" class="monthly-bars"></div></article>
- <p class="info-footnote">Le prix moyen est calculé uniquement avec les prix que tu as saisis. L’évolution mensuelle compte les éditions encore dans ta collection, selon leur date d’ajout ; les ajouts supprimés ne sont pas conservés dans l’historique. Les données restent enregistrées sur cet appareil.</p>
+ <p class="info-footnote">Le prix moyen est calculé uniquement avec les prix que tu as saisis. L’évolution mensuelle compte les éditions encore dans ta collection, selon leur date d’ajout ; les ajouts supprimés ne sont pas conservés dans l’historique. Sans compte, les données restent sur cet appareil ; avec un compte, elles sont synchronisées avec le serveur.</p>
 </section>
 </main>
 <div class="account-modal" id="accountModal" hidden><div class="account-panel"><button type="button" class="account-close" id="accountClose" aria-label="Fermer">×</button><div class="brand">LE PETIT VINGTIÈME</div><h2 id="accountTitle">Ton compte</h2><p id="accountDescription">Crée un compte pour retrouver ta collection sur tes appareils.</p><form id="accountForm"><label>Nom d’utilisateur<input id="accountUsername" autocomplete="username" minlength="3" maxlength="24" required></label><label>Mot de passe<input id="accountPassword" type="password" autocomplete="current-password" minlength="10" maxlength="100" required></label><button type="submit" id="accountSubmit">Se connecter</button></form><p class="account-switch" id="accountSwitch">Pas encore de compte ? <button type="button" id="accountMode">Créer un compte</button></p><p class="account-message" id="accountMessage" role="status"></p><button type="button" id="accountLogout" hidden>Se déconnecter</button><small>Utilise un mot de passe unique. Aucun e-mail n’est demandé ; si tu l’oublies, la récupération n’est pas encore disponible.</small></div></div>
+<div class="details-modal" id="detailsModal" hidden role="dialog" aria-modal="true" aria-labelledby="detailsHeading"><div class="details-panel"><button type="button" class="details-close" id="detailsClose" aria-label="Fermer">×</button><h2 id="detailsHeading">Détails du numéro</h2><div id="detailsContent"></div></div></div>
 <script>
 const pages=[
 {year:1928,count:9,name:"Première année du journal",text:"Le Petit Vingtième paraît pour la première fois le 1er novembre 1928. Ce supplément hebdomadaire pour la jeunesse accompagne le quotidien belge Le Vingtième Siècle.",img:"",source:""},
@@ -195,8 +199,9 @@ $('changeLayout').addEventListener('click',showLayoutChoice);
 showLayoutChoice();
 let ownedIssues=JSON.parse(localStorage.getItem('pv-owned-issues')||'[]');
 let issueDetails=JSON.parse(localStorage.getItem('pv-issue-details')||'{}');
-function saveDetails(){localStorage.setItem('pv-issue-details',JSON.stringify(issueDetails));scheduleAccountSync();}
-function saveOwned(){localStorage.setItem('pv-owned-issues',JSON.stringify(ownedIssues));renderOwned();scheduleAccountSync();}
+function queueAccountSync(){scheduleAccountSync().catch(()=>{});}
+function saveDetails(){localStorage.setItem('pv-issue-details',JSON.stringify(issueDetails));queueAccountSync();}
+function saveOwned(){localStorage.setItem('pv-owned-issues',JSON.stringify(ownedIssues));renderOwned();queueAccountSync();}
 function updateOwnedCount(){$('ownedCount').textContent=ownedIssues.length;}
 const expandedIssues=new Set();
 function getCopyPrices(d){
@@ -244,7 +249,7 @@ function openDetails(year,num){
  '<h3>Évolution du prix</h3><div class="price-chart" role="img" aria-label="Courbe en attente de plusieurs prix vérifiés">Courbe en attente de plusieurs prix comparables et datés.</div>'+
  '<p class="source-note">Le prix ne sera modifié que lorsqu’une nouvelle vente ou annonce comparable sera vérifiée. Le site actuel ne peut pas consulter automatiquement ces sites tous les deux jours.</p>'+
  '<p class="details-links">Sources : <a href="https://septimus.be/?s=Petit+vingti%C3%A8me+&id=1490&post_type=post" target="_blank" rel="noopener">Septimus</a> · <a href="https://www.leboncoin.fr/ck/livres/petit-vingtieme" target="_blank" rel="noopener">Leboncoin</a>.</p>';
- $('detailsModal').classList.add('open');
+ $('detailsModal').hidden=false;
 }
 
 function applyIssueFilter(){
@@ -513,7 +518,7 @@ function renderPage(){
  $('issuesTitle').textContent=p.count+' numéros recensés pour '+p.year;
  $('issues').style.gridTemplateColumns='repeat('+(displayMode==='phone'?3:5)+',minmax(0,1fr))';
  $('archiveLink').href=archivePages[p.year];
- $('issues').innerHTML=Array.from({length:p.count},(_,i)=>{const issueNum=p.year===1929?i+10:i+1,num=String(issueNum).padStart(2,'0'),key=p.year+'-'+num,has=ownedIssues.includes(key);const image=issueImages[key];const imageLabel='';return '<div class="issue '+(has?'owned':'')+'" style="--card-index:'+i+'" data-owned="'+key+'" role="button" tabindex="0" aria-pressed="'+has+'"><div class="issue-image">'+(image?'<img src="'+image+'" alt="Première page du Petit Vingtième, numéro '+num+' de '+p.year+'" loading="lazy">':imageLabel)+'</div><strong>Numéro '+num+'</strong></div>'}).join('');
+ $('issues').innerHTML=Array.from({length:p.count},(_,i)=>{const issueNum=p.year===1929?i+10:i+1,num=String(issueNum).padStart(2,'0'),key=p.year+'-'+num,has=ownedIssues.includes(key);const image=issueImages[key];const imageLabel='IMAGE À AJOUTER';return '<article class="issue '+(has?'owned':'')+'" style="--card-index:'+i+'"><button class="issue-select" type="button" data-owned="'+key+'" aria-pressed="'+has+'"><div class="issue-image">'+(image?'<img src="'+image+'" alt="Première page du Petit Vingtième, numéro '+num+' de '+p.year+'" loading="lazy">':imageLabel)+'</div><strong>Numéro '+num+'</strong></button><button class="issue-details" type="button" data-details-year="'+p.year+'" data-details-num="'+num+'">Détails</button></article>'}).join('');
  $('counter').textContent=(current+1)+' / '+pages.length;
  $('prev').disabled=current===0;$('next').disabled=current===pages.length-1;
  document.querySelectorAll('.years button').forEach((b,i)=>b.classList.toggle('active',i===current));
@@ -533,8 +538,11 @@ function turn(n){
  },240);
 }
 $('prev').onclick=()=>turn(-1);$('next').onclick=()=>turn(1);
-$('issues').onclick=e=>{const card=e.target.closest('.issue[data-owned]');if(!card)return;const key=card.dataset.owned;const alreadyOwned=ownedIssues.includes(key);if(alreadyOwned){ownedIssues=ownedIssues.filter(x=>x!==key);delete issueDetails[key];saveDetails();}else{ownedIssues=[...ownedIssues,key];issueDetails[key]={date:new Date().toLocaleDateString('fr-FR'),price:'',quantity:1};saveDetails();}localStorage.setItem('pv-owned-issues',JSON.stringify(ownedIssues));scheduleAccountSync();card.classList.toggle('owned',!alreadyOwned);card.setAttribute('aria-pressed',String(!alreadyOwned));applyIssueFilter();renderOwned();updateOwnedCount()};
-$('issues').onkeydown=e=>{if(e.target.classList.contains('issue')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.click();}};
+$('issues').onclick=e=>{const detailsButton=e.target.closest('[data-details-year]');if(detailsButton){openDetails(detailsButton.dataset.detailsYear,detailsButton.dataset.detailsNum);return;}const card=e.target.closest('.issue-select[data-owned]');if(!card)return;const key=card.dataset.owned;const alreadyOwned=ownedIssues.includes(key);if(alreadyOwned){ownedIssues=ownedIssues.filter(x=>x!==key);delete issueDetails[key];saveDetails();}else{ownedIssues=[...ownedIssues,key];issueDetails[key]={date:new Date().toLocaleDateString('fr-FR'),price:'',quantity:1};saveDetails();}localStorage.setItem('pv-owned-issues',JSON.stringify(ownedIssues));queueAccountSync();card.closest('.issue').classList.toggle('owned',!alreadyOwned);card.setAttribute('aria-pressed',String(!alreadyOwned));applyIssueFilter();renderOwned();updateOwnedCount()};
+$('issues').addEventListener('error',e=>{if(e.target.matches('.issue-image img')){const placeholder=document.createElement('span');placeholder.textContent='IMAGE INDISPONIBLE';placeholder.style.cssText='font:700 10px Arial,sans-serif;letter-spacing:1px;color:#8a806e;padding:8px;text-align:center';e.target.replaceWith(placeholder);}},true);
+$('detailsClose').addEventListener('click',()=>{$('detailsModal').hidden=true;});
+$('detailsModal').addEventListener('click',e=>{if(e.target===$('detailsModal'))$('detailsModal').hidden=true;});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('detailsModal').hidden=true;closeAccount();}});
 
 $('ownedList').onclick=e=>{const toggle=e.target.closest('[data-toggle]');if(toggle){const key=toggle.dataset.toggle;expandedIssues.has(key)?expandedIssues.delete(key):expandedIssues.add(key);renderOwned();return;}const b=e.target.closest('[data-remove]');if(!b)return;ownedIssues=ownedIssues.filter(x=>x!==b.dataset.remove);delete issueDetails[b.dataset.remove];expandedIssues.delete(b.dataset.remove);saveDetails();localStorage.setItem('pv-owned-issues',JSON.stringify(ownedIssues));renderOwned();updateOwnedCount()};
 $('ownedList').onchange=e=>{
@@ -611,7 +619,7 @@ function accountMessage(message){$("accountMessage").textContent=message||""}
 async function openAccount(){ $("accountModal").hidden=false; accountMessage("Vérification du service…"); $("accountLogout").hidden=!accountToken; $("accountForm").hidden=!!accountToken; $("accountSwitch").hidden=!!accountToken; $("accountTitle").textContent=accountToken?"Compte connecté":"Ton compte"; $("accountDescription").textContent=accountToken?"Ta collection est associée à ce compte.":"Crée un compte pour retrouver ta collection sur tes appareils."; if(!accountToken){try{const health=await accountRequest("/api/health");if(!health.ok)throw new Error("Base de données non connectée.");accountMessage("");}catch(e){$("accountForm").hidden=true;$("accountSwitch").hidden=true;accountMessage("Les comptes ne sont pas encore activés : la base de données doit être reliée au serveur.");}} }
 function closeAccount(){ $("accountModal").hidden=true; }
 function updateAccountStatus(username){$("accountStatus").textContent=username?"Connecté : "+username:"Mode invité";$("accountOpen").textContent=username?"Mon compte":"Connexion / Inscription";}
-async function accountRequest(path,options={}){const response=await fetch(ACCOUNT_API+path,{...options,headers:{"Content-Type":"application/json",...(accountToken?{Authorization:"Bearer "+accountToken}:{}),...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||"Connexion impossible.");return data;}
+async function accountRequest(path,options={}){const response=await fetch(ACCOUNT_API+path,{...options,headers:{"Content-Type":"application/json",...(accountToken?{Authorization:"Bearer "+accountToken}:{}),...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok){const error=new Error(data.error||"Connexion impossible.");error.status=response.status;throw error;}return data;}
 function scheduleAccountSync(){
  if(!accountToken)return Promise.resolve();
  accountSyncVersion++;
@@ -652,7 +660,7 @@ $("accountLogout").addEventListener("click",async()=>{
   accountMessage("Sauvegarde impossible. Tu restes connecté et tes données restent sur cet appareil. Réessaie.");
  }finally{button.disabled=false;}
 });
-if(accountToken){accountRequest("/api/me").then(async data=>{updateAccountStatus(data.user.username);await loadAccountCollection();}).catch(()=>{accountToken="";localStorage.removeItem("pv-account-token");updateAccountStatus("");});}
+if(accountToken){accountRequest("/api/me").then(async data=>{updateAccountStatus(data.user.username);await loadAccountCollection();}).catch(error=>{if(error.status===401){accountToken="";localStorage.removeItem("pv-account-token");updateAccountStatus("");}else{$("accountStatus").textContent="Serveur indisponible — données conservées";console.warn("Connexion temporairement indisponible :",error.message);}});}
 
 
 /* Préférence d'affichage clair/sombre */
