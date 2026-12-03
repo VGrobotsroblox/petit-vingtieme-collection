@@ -236,6 +236,7 @@ function renderOwned(){
   const [year,num]=key.split('-');const d=issueDetails[key]||{};const prices=getCopyPrices(d);const expanded=expandedIssues.has(key);
    const safeKey=escapeHTML(key),safeYear=escapeHTML(year),safeNum=escapeHTML(num),safeDate=escapeHTML(d.date||'date inconnue');
    return '<div class="owned-row"><span><div class="owned-heading"><button class="expand-copy" data-toggle="'+safeKey+'" aria-expanded="'+expanded+'" aria-label="Afficher les exemplaires">'+(expanded?'▾':'▸')+'</button><strong>'+safeYear+' — Numéro '+safeNum+'</strong></div><small>Date d’acquisition : '+safeDate+'</small><br><label>Quantité possédée <input type="number" min="1" step="1" inputmode="numeric" data-quantity="'+safeKey+'" value="'+prices.length+'" aria-label="Nombre d’exemplaires possédés"></label><div class="copy-prices" '+(expanded?'':'hidden')+'>'+prices.map((price,i)=>'<div class="copy-price-row"><label>Exemplaire '+(i+1)+' — Prix (€)</label><input type="number" min="0" step="0.01" inputmode="decimal" data-copy-price="'+safeKey+'" data-copy-index="'+i+'" value="'+escapeHTML(price)+'" placeholder="Prix"></div>').join('')+'</div></span><button data-remove="'+safeKey+'">Retirer</button></div>';
+ }).join('')||'<p>Tu n’as encore ajouté aucun numéro.</p>';
 }
 function openDetails(year,num){
  $('detailsHeading').textContent='Édition n° '+num+' — '+year;
