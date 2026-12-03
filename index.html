@@ -221,6 +221,7 @@ function getCopyPrices(d){
  if(!Array.isArray(d.copyPrices)&&d.price!==undefined&&d.price!==''&&prices.length)prices[0]=d.price;
  d.copyPrices=prices;d.quantity=quantity;return prices;
 }
+function escapeHTML(value){return String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
 function renderOwned(){
  const list=$('ownedList');if(!list)return;
  let total=0,copies=0;
@@ -233,7 +234,8 @@ function renderOwned(){
  updateOwnedCount();
  list.innerHTML=ownedIssues.map(key=>{
   const [year,num]=key.split('-');const d=issueDetails[key]||{};const prices=getCopyPrices(d);const expanded=expandedIssues.has(key);
-  return '<div class="owned-row"><span><div class="owned-heading"><button class="expand-copy" data-toggle="'+key+'" aria-expanded="'+expanded+'" aria-label="Afficher les exemplaires">'+(expanded?'▾':'▸')+'</button><strong>'+year+' — Numéro '+num+'</strong></div><small>Date d’acquisition : '+(d.date||'date inconnue')+'</small><br><label>Quantité possédée <input type="number" min="1" step="1" inputmode="numeric" data-quantity="'+key+'" value="'+prices.length+'" aria-label="Nombre d’exemplaires possédés"></label><div class="copy-prices" '+(expanded?'':'hidden')+'>'+prices.map((price,i)=>'<div class="copy-price-row"><label>Exemplaire '+(i+1)+' — Prix (€)</label><input type="number" min="0" step="0.01" inputmode="decimal" data-copy-price="'+key+'" data-copy-index="'+i+'" value="'+String(price??'')+'" placeholder="Prix"></div>').join('')+'</div></span><button data-remove="'+key+'">Retirer</button></div>';
+   const safeKey=escapeHTML(key),safeYear=escapeHTML(year),safeNum=escapeHTML(num),safeDate=escapeHTML(d.date||'date inconnue');
+   return '<div class="owned-row"><span><div class="owned-heading"><button class="expand-copy" data-toggle="'+safeKey+'" aria-expanded="'+expanded+'" aria-label="Afficher les exemplaires">'+(expanded?'▾':'▸')+'</button><strong>'+safeYear+' — Numéro '+safeNum+'</strong></div><small>Date d’acquisition : '+safeDate+'</small><br><label>Quantité possédée <input type="number" min="1" step="1" inputmode="numeric" data-quantity="'+safeKey+'" value="'+prices.length+'" aria-label="Nombre d’exemplaires possédés"></label><div class="copy-prices" '+(expanded?'':'hidden')+'>'+prices.map((price,i)=>'<div class="copy-price-row"><label>Exemplaire '+(i+1)+' — Prix (€)</label><input type="number" min="0" step="0.01" inputmode="decimal" data-copy-price="'+safeKey+'" data-copy-index="'+i+'" value="'+escapeHTML(price)+'" placeholder="Prix"></div>').join('')+'</div></span><button data-remove="'+safeKey+'">Retirer</button></div>';
  }).join('')||'<p>Tu n’as encore ajouté aucun numéro.</p>';
 }
 function openDetails(year,num){
