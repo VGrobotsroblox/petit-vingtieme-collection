@@ -8,10 +8,16 @@ app.set("trust proxy", 1);
 app.use(express.json({limit:"100kb"}));
 const dbUrl=process.env.DATABASE_URL||"";
 const pool = new Pool(dbUrl ? { connectionString:dbUrl, ssl:dbUrl.includes("render.com") ? { rejectUnauthorized:false } : undefined } : {});
-const allowedOrigin = process.env.FRONTEND_ORIGIN || "";
+const allowedOrigins = new Set([
+  process.env.FRONTEND_ORIGIN,
+  process.env.RENDER_EXTERNAL_URL,
+  "https://ptxx.fr",
+  "https://www.ptxx.fr",
+  "https://petit-vingtieme-collection.onrender.com"
+].filter(Boolean));
 app.use((req,res,next)=>{
   const origin=req.headers.origin;
-  if(origin && (origin===allowedOrigin || origin===process.env.RENDER_EXTERNAL_URL)){
+  if(origin && allowedOrigins.has(origin)){
     res.setHeader("Access-Control-Allow-Origin",origin);
     res.setHeader("Vary","Origin");
     res.setHeader("Access-Control-Allow-Headers","Content-Type, Authorization");
@@ -129,4 +135,4 @@ app.get("/internal/backup", async (req,res,next) => {
 });
 app.use((err,req,res,next)=>{console.error(err);res.status(500).json({error:"Une erreur est survenue. Réessaie plus tard."})});
 const port=process.env.PORT||3000;
-(dbUrl?init():Promise.resolve()).then(()=>app.listen(port,"0.0.0.0",()=>console.log("API prête sur "+port))).catch(e=>{console.error(e);process.exit(1)});
+(dbUrl?init():Promise.resolve()).then(()=>app.listen(port,"0.0.0.0",()=>console.log("API prête sur "+port+" | DATABASE_URL configurée: "+Boolean(dbUrl)))).catch(e=>{console.error(e);process.exit(1)});
