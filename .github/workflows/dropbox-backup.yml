@@ -23,6 +23,7 @@ jobs:
           fetch-depth: 1
 
       - name: Vérifier la présence des secrets
+        id: config
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
@@ -36,40 +37,57 @@ jobs:
               missing=1
             fi
           done
-          if [ "$missing" -ne 0 ]; then
-            echo "Sauvegarde ignorée : ajoute les secrets manquants dans GitHub."
-            exit 0
+          if [ "$missing" -eq 0 ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Sauvegarde en attente : ajoute les secrets manquants dans GitHub."
           fi
 
       - name: Installer le client Dropbox
+        if: steps.config.outputs.configured == 'true'
         run: python -m pip install --disable-pip-version-check dropbox
 
-      - name: Préparer le dossier temporaire
-        run: mkdir -p "$RUNNER_TEMP/pv-backup"
+      - name: Préparer le nom de la sauvegarde
+        if: steps.config.outputs.configured == 'true'
+        id: prepare
+        run: |
+          mkdir -p "$RUNNER_TEMP/pv-backup"
+          echo "stamp=$(date -u +'%Y-%m-%d_%H-%M-%S')" >> "$GITHUB_OUTPUT"
 
       - name: Exporter la base PostgreSQL 18
+        if: steps.config.outputs.configured == 'true'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          STAMP: ${{ steps.prepare.outputs.stamp }}
         run: |
           docker run --rm \
             -e DATABASE_URL \
+            -e STAMP \
             -v "$RUNNER_TEMP/pv-backup:/backup" \
             postgres:18-alpine \
-            sh -eu -c 'pg_dump "$DATABASE_URL" --format=custom --compress=9 --no-owner --no-acl --file=/backup/database.dump'
+            sh -eu -c 'pg_dump "$DATABASE_URL" --format=custom --compress=9 --no-owner --no-acl --file="/backup/database-$STAMP.dump"'
 
       - name: Envoyer et vérifier la sauvegarde de la base
+        if: steps.config.outputs.configured == 'true'
         env:
           DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
           DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
           DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
-        run: python scripts/backup_dropbox.py database "$RUNNER_TEMP/pv-backup/database.dump"
+          STAMP: ${{ steps.prepare.outputs.stamp }}
+        run: python scripts/backup_dropbox.py database "$RUNNER_TEMP/pv-backup/database-$STAMP.dump"
 
-      - name: Sauvegarder aussi le code et les images (chaque dimanche ou lancement manuel)
-        if: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '17 3 * * 0' }}
+      - name: Sauvegarder le code et les images chaque dimanche ou au lancement manuel
+        if: steps.config.outputs.configured == 'true'
         env:
           DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
           DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
           DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+          STAMP: ${{ steps.prepare.outputs.stamp }}
         run: |
-          git archive --format=tar HEAD | gzip -1 > "$RUNNER_TEMP/pv-backup/site.tar.gz"
-          python scripts/backup_dropbox.py site "$RUNNER_TEMP/pv-backup/site.tar.gz"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || [ "$(date -u +%u)" = "7" ]; then
+            git archive --format=tar HEAD | gzip -1 > "$RUNNER_TEMP/pv-backup/site-$STAMP.tar.gz"
+            python scripts/backup_dropbox.py site "$RUNNER_TEMP/pv-backup/site-$STAMP.tar.gz"
+          else
+            echo "Copie du site prévue le dimanche."
+          fi
