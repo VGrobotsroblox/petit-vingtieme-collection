@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Autorisation Dropbox – Sauvegardes Petit Vingtième</title>
+<style>
+:root{color-scheme:light}body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#f4f6fa;color:#172033;margin:0;padding:24px;min-height:100vh;display:grid;place-items:center}.card{width:min(100%,560px);background:white;border:1px solid #dce2ec;border-radius:18px;padding:24px;box-shadow:0 12px 36px #17203312}h1{font-size:1.35rem;margin-top:0}p{line-height:1.5;color:#465268}label{display:block;font-weight:650;margin:18px 0 7px}input{box-sizing:border-box;width:100%;padding:13px;border:1px solid #b9c3d3;border-radius:10px;font:inherit}button{border:0;border-radius:10px;padding:13px 16px;font:inherit;font-weight:700;background:#1769e0;color:white;margin-top:16px;width:100%}button.secondary{background:#e8eef8;color:#17345e}button:disabled{opacity:.5}#result{margin-top:18px;padding:14px;background:#eef5ff;border-radius:10px;overflow-wrap:anywhere;white-space:pre-wrap}small{color:#667085}.hidden{display:none}.warn{background:#fff7e6;border:1px solid #f3d28a;padding:12px;border-radius:10px;color:#614500}
+</style>
+</head>
+<body><main class="card">
+<h1>Connexion Dropbox pour les sauvegardes</h1>
+<p>Cette page sert uniquement à autoriser l’application <b>PetitVingtiemeBackup</b> et à obtenir son jeton de renouvellement.</p>
+<p class="warn">Ne partage jamais le jeton affiché ici. Il ne sera pas envoyé à notre site : il sera échangé directement avec Dropbox puis affiché uniquement sur cette page.</p>
+<section id="start">
+<label for="appkey">Clé de l’application (App key)</label>
+<input id="appkey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Colle ici l’App key Dropbox">
+<button id="go">Continuer vers Dropbox</button>
+</section>
+<section id="result" class="hidden" aria-live="polite"></section>
+<button id="copy" class="secondary hidden">Copier le Refresh Token</button>
+<p><small>Adresse de retour à enregistrer dans Dropbox : https://ptxx.fr/dropbox-oauth.html</small></p>
+</main>
+<script>
+const REDIRECT = "https://ptxx.fr/dropbox-oauth.html";
+const $ = id => document.getElementById(id);
+function b64url(bytes){let s="";for(const b of bytes)s+=String.fromCharCode(b);return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");}
+function randomString(n=64){const a=new Uint8Array(n);crypto.getRandomValues(a);return b64url(a);}
+async function sha256(s){return new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)));}
+function show(msg){$("result").classList.remove("hidden");$("result").textContent=msg;}
+$("go").addEventListener("click",async()=>{
+ const key=$("appkey").value.trim();
+ if(!key){show("Entre d’abord l’App key de ton application Dropbox.");return;}
+ try{
+  const verifier=randomString(64),state=randomString(24),challenge=b64url(await sha256(verifier));
+  sessionStorage.setItem("pv_dropbox_verifier",verifier);
+  sessionStorage.setItem("pv_dropbox_state",state);
+  sessionStorage.setItem("pv_dropbox_key",key);
+  const u=new URL("https://www.dropbox.com/oauth2/authorize");
+  u.searchParams.set("client_id",key);u.searchParams.set("response_type","code");
+  u.searchParams.set("token_access_type","offline");u.searchParams.set("code_challenge",challenge);
+  u.searchParams.set("code_challenge_method","S256");u.searchParams.set("redirect_uri",REDIRECT);
+  u.searchParams.set("state",state);
+  location.href=u.toString();
+ }catch(e){show("Impossible de préparer l’autorisation. Vérifie que le navigateur autorise le stockage de session et la cryptographie sécurisée.");}
+});
+(async()=>{
+ const p=new URLSearchParams(location.search),code=p.get("code"),err=p.get("error");
+ if(err){show("Dropbox a refusé ou annulé l’autorisation : "+err);return;}
+ if(!code)return;
+ const verifier=sessionStorage.getItem("pv_dropbox_verifier"),state=sessionStorage.getItem("pv_dropbox_state"),key=sessionStorage.getItem("pv_dropbox_key");
+ if(!verifier||!state||!key||p.get("state")!==state){show("La session d’autorisation n’est plus valide. Recommence depuis cette page.");return;}
+ $("start").classList.add("hidden");show("Autorisation reçue. Échange sécurisé avec Dropbox en cours…");
+ try{
+  const body=new URLSearchParams({code,grant_type:"authorization_code",client_id:key,redirect_uri:REDIRECT,code_verifier:verifier});
+  const response=await fetch("https://api.dropboxapi.com/oauth2/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error_description||data.error||"Dropbox a refusé l’échange.");
+  if(!data.refresh_token)throw new Error("Dropbox n’a pas renvoyé de Refresh Token. Vérifie token_access_type=offline et recommence.");
+  show("Réussi ! Voici le Refresh Token. Copie-le directement dans GitHub > Settings > Secrets and variables > Actions, sous le nom DROPBOX_REFRESH_TOKEN. Ne le colle pas dans une conversation.");
+  const token=document.createElement("textarea");token.readOnly=true;token.value=data.refresh_token;token.rows=4;token.style.cssText="width:100%;box-sizing:border-box;margin-top:12px;padding:10px;border:1px solid #9aabc2;border-radius:8px";$("result").appendChild(token);
+  $("copy").classList.remove("hidden");$("copy").onclick=async()=>{await navigator.clipboard.writeText(data.refresh_token);$("copy").textContent="Copié";};
+  sessionStorage.removeItem("pv_dropbox_verifier");sessionStorage.removeItem("pv_dropbox_state");sessionStorage.removeItem("pv_dropbox_key");
+  history.replaceState(null,"",REDIRECT);
+ }catch(e){show("Échec : "+e.message+" Recommence l’autorisation depuis cette page.");}
+})();
+</script></body></html>
