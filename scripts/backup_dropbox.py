@@ -24,10 +24,10 @@ def required_env(name: str) -> str:
 
 
 def make_client() -> dropbox.Dropbox:
+    # Le jeton a été obtenu avec PKCE : la clé App Secret n'est pas nécessaire.
     return dropbox.Dropbox(
         oauth2_refresh_token=required_env("DROPBOX_REFRESH_TOKEN"),
         app_key=required_env("DROPBOX_APP_KEY"),
-        app_secret=required_env("DROPBOX_APP_SECRET"),
         timeout=120,
     )
 
