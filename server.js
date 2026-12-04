@@ -88,6 +88,45 @@ app.put("/api/collection",auth,async(req,res,next)=>{
 app.post("/api/logout",auth,async(req,res,next)=>{
  try{await pool.query("DELETE FROM sessions WHERE token_hash=$1",[hashToken(req.token)]);res.json({ok:true})}catch(e){next(e)}
 });
+// Endpoint de sauvegarde : réservé au workflow GitHub Actions via OIDC, sans ouverture PostgreSQL externe.
+let githubJwks;
+app.get("/internal/backup", async (req,res,next) => {
+ try {
+  const bearer=(req.headers.authorization||"").match(/^Bearer\s+(.+)$/i);
+  if(!bearer) return res.sendStatus(401);
+  const {createRemoteJWKSet,jwtVerify}=await import("jose");
+  githubJwks ||= createRemoteJWKSet(new URL("https://token.actions.githubusercontent.com/.well-known/jwks"));
+  const {payload}=await jwtVerify(bearer[1],githubJwks,{
+   issuer:"https://token.actions.githubusercontent.com",
+   audience:"petit-vingtieme-backup"
+  });
+  const expectedWorkflow="VGrobotsroblox/petit-vingtieme-collection/.github/workflows/dropbox-backup.yml@refs/heads/main";
+  if(payload.repository!=="VGrobotsroblox/petit-vingtieme-collection" ||
+     payload.ref!=="refs/heads/main" ||
+     payload.workflow_ref!==expectedWorkflow) return res.sendStatus(403);
+  const client=await pool.connect();
+  let snapshot;
+  try {
+   await client.query("BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY");
+   const users=await client.query("SELECT id,username,password_hash,created_at FROM users ORDER BY id");
+   const sessions=await client.query("SELECT token_hash,user_id,expires_at FROM sessions ORDER BY user_id");
+   const collections=await client.query("SELECT user_id,owned_issues,issue_details,updated_at FROM collections ORDER BY user_id");
+   snapshot={
+    format:"petit-vingtieme-postgres-json-v1",
+    created_at:new Date().toISOString(),
+    source:"petit-vingtieme-comptes",
+    tables:{users:users.rows,sessions:sessions.rows,collections:collections.rows}
+   };
+   await client.query("COMMIT");
+  } catch(error) {
+   await client.query("ROLLBACK");
+   throw error;
+  } finally { client.release(); }
+  res.setHeader("Cache-Control","no-store, private");
+  res.setHeader("Content-Disposition",'attachment; filename="petit-vingtieme-database-backup.json"');
+  res.json(snapshot);
+ } catch(error) { next(error); }
+});
 app.use((err,req,res,next)=>{console.error(err);res.status(500).json({error:"Une erreur est survenue. Réessaie plus tard."})});
 const port=process.env.PORT||3000;
 (dbUrl?init():Promise.resolve()).then(()=>app.listen(port,"0.0.0.0",()=>console.log("API prête sur "+port))).catch(e=>{console.error(e);process.exit(1)});
