@@ -28,6 +28,7 @@ app.use((req,res,next)=>{
   next();
 });
 const authLimit=rateLimit({windowMs:15*60*1000,max:10,standardHeaders:true,legacyHeaders:false});
+let adminCodeHash=null;
 async function init(){
  await pool.query(`CREATE TABLE IF NOT EXISTS users(
   id BIGSERIAL PRIMARY KEY, username VARCHAR(24) UNIQUE NOT NULL,
@@ -46,29 +47,28 @@ async function init(){
   issue_details JSONB NOT NULL DEFAULT '{}'::jsonb,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
  )`);
- // Le compte admin est créé uniquement depuis les variables privées de Render.
- const adminUsername=String(process.env.ADMIN_USERNAME||"").trim().toLowerCase();
- const adminPassword=String(process.env.ADMIN_PASSWORD||"");
- if(adminUsername && adminPassword){
-  if(!/^[a-z0-9_-]{3,24}$/.test(adminUsername) || adminPassword.length<14 || adminPassword.length>100){
-   throw new Error("Configuration ADMIN_USERNAME/ADMIN_PASSWORD invalide (mot de passe de 14 à 100 caractères).");
-  }
-  const found=await pool.query("SELECT id,role FROM users WHERE lower(username)=lower($1)",[adminUsername]);
-  if(found.rowCount && found.rows[0].role!=="admin"){
-   throw new Error("Le nom ADMIN_USERNAME est déjà utilisé par un compte non administrateur. Choisis un identifiant réservé.");
-  }
-  const passwordHash=await bcrypt.hash(adminPassword,12);
+ await pool.query(`CREATE TABLE IF NOT EXISTS admin_code_attempts(
+  ip_hash TEXT PRIMARY KEY, failed_attempts INTEGER NOT NULL DEFAULT 0,
+  window_started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), blocked_until TIMESTAMPTZ
+ )`);
+ // Le code est fourni uniquement par une variable privée Render, jamais par le site public.
+ const configuredCode=String(process.env.ADMIN_CODE||"");
+ if(/^\\d{6}$/.test(configuredCode)){
+  adminCodeHash=await bcrypt.hash(configuredCode,12);
+  let admin=await pool.query("SELECT id FROM users WHERE role='admin' ORDER BY id LIMIT 1");
   let adminId;
-  if(found.rowCount){
-   adminId=found.rows[0].id;
-   await pool.query("UPDATE users SET password_hash=$1,status='active' WHERE id=$2",[passwordHash,adminId]);
+  if(admin.rowCount){
+   adminId=admin.rows[0].id;
+   await pool.query("UPDATE users SET status='active' WHERE id=$1",[adminId]);
   }else{
-   const created=await pool.query("INSERT INTO users(username,password_hash,role) VALUES($1,$2,'admin') RETURNING id",[adminUsername,passwordHash]);
+   const internalUsername="pv-admin-"+crypto.randomBytes(5).toString("hex");
+   const internalPasswordHash=await bcrypt.hash(crypto.randomBytes(48).toString("hex"),12);
+   const created=await pool.query("INSERT INTO users(username,password_hash,role) VALUES($1,$2,'admin') RETURNING id",[internalUsername,internalPasswordHash]);
    adminId=created.rows[0].id;
   }
   await pool.query("INSERT INTO collections(user_id) VALUES($1) ON CONFLICT(user_id) DO NOTHING",[adminId]);
  }else{
-  console.warn("Compte admin non configuré : définir ADMIN_USERNAME et ADMIN_PASSWORD dans les variables privées Render.");
+  console.warn("Code administrateur non configuré : définir ADMIN_CODE (6 chiffres) dans les variables privées Render.");
  }
 }
 function hashToken(token){return crypto.createHash("sha256").update(token).digest("hex")}
@@ -106,6 +106,35 @@ app.post("/api/register",authLimit,async(req,res,next)=>{
   }catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
   res.status(201).json({token,user:created.rows[0]});
  }catch(e){if(e.code==="23505")return res.status(409).json({error:"Ce nom d’utilisateur est déjà pris."});next(e)}
+});
+app.post("/api/admin/login",authLimit,async(req,res,next)=>{
+ try{
+  if(!adminCodeHash)return res.status(503).json({error:"Connexion administrateur non configurée."});
+  const ipHash=crypto.createHash("sha256").update(String(req.ip||"unknown")).digest("hex");
+  const state=await pool.query(`INSERT INTO admin_code_attempts(ip_hash,failed_attempts,window_started_at,blocked_until)
+   VALUES($1,0,NOW(),NULL)
+   ON CONFLICT(ip_hash) DO UPDATE SET
+    failed_attempts=CASE WHEN admin_code_attempts.window_started_at<NOW()-INTERVAL '15 minutes' THEN 0 ELSE admin_code_attempts.failed_attempts END,
+    window_started_at=CASE WHEN admin_code_attempts.window_started_at<NOW()-INTERVAL '15 minutes' THEN NOW() ELSE admin_code_attempts.window_started_at END,
+    blocked_until=CASE WHEN admin_code_attempts.blocked_until<=NOW() THEN NULL ELSE admin_code_attempts.blocked_until END
+   RETURNING failed_attempts,blocked_until`,[ipHash]);
+  if(state.rows[0].blocked_until && new Date(state.rows[0].blocked_until)>new Date())
+   return res.status(429).json({error:"Trop d’essais. Réessaie dans 15 minutes."});
+  const code=String(req.body.code||"");
+  const valid=/^\\d{6}$/.test(code) && await bcrypt.compare(code,adminCodeHash);
+  if(!valid){
+   const failed=await pool.query(`UPDATE admin_code_attempts SET failed_attempts=failed_attempts+1,
+    blocked_until=CASE WHEN failed_attempts+1>=5 THEN NOW()+INTERVAL '15 minutes' ELSE blocked_until END
+    WHERE ip_hash=$1 RETURNING failed_attempts`,[ipHash]);
+   return res.status(failed.rows[0].failed_attempts>=5?429:401).json({error:failed.rows[0].failed_attempts>=5?"Trop d’essais. Réessaie dans 15 minutes.":"Code incorrect."});
+  }
+  await pool.query("DELETE FROM admin_code_attempts WHERE ip_hash=$1",[ipHash]);
+  const admin=await pool.query("SELECT id FROM users WHERE role='admin' AND status='active' ORDER BY id LIMIT 1");
+  if(!admin.rowCount)return res.status(503).json({error:"Compte administrateur indisponible."});
+  const token=crypto.randomBytes(32).toString("base64url");
+  await pool.query("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES($1,$2,NOW()+INTERVAL '30 days')",[hashToken(token),admin.rows[0].id]);
+  res.json({token,user:{id:admin.rows[0].id,role:"admin"}});
+ }catch(e){next(e)}
 });
 app.post("/api/login",authLimit,async(req,res,next)=>{
  try{
