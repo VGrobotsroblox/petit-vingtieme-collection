@@ -53,7 +53,7 @@ async function init(){
  )`);
  // Le code est fourni uniquement par une variable privée Render, jamais par le site public.
  const configuredCode=String(process.env.ADMIN_CODE||"");
- if(/^\\d{6}$/.test(configuredCode)){
+ if(/^\d{6}$/.test(configuredCode)){
   adminCodeHash=await bcrypt.hash(configuredCode,12);
   let admin=await pool.query("SELECT id FROM users WHERE role='admin' ORDER BY id LIMIT 1");
   let adminId;
@@ -121,7 +121,7 @@ app.post("/api/admin/login",authLimit,async(req,res,next)=>{
   if(state.rows[0].blocked_until && new Date(state.rows[0].blocked_until)>new Date())
    return res.status(429).json({error:"Trop d’essais. Réessaie dans 15 minutes."});
   const code=String(req.body.code||"");
-  const valid=/^\\d{6}$/.test(code) && await bcrypt.compare(code,adminCodeHash);
+  const valid=/^\d{6}$/.test(code) && await bcrypt.compare(code,adminCodeHash);
   if(!valid){
    const failed=await pool.query(`UPDATE admin_code_attempts SET failed_attempts=failed_attempts+1,
     blocked_until=CASE WHEN failed_attempts+1>=5 THEN NOW()+INTERVAL '15 minutes' ELSE blocked_until END
