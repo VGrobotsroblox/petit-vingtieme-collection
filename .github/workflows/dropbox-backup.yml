@@ -5,7 +5,8 @@ on:
     branches:
       - main
   schedule:
-    - cron: "17 3 * * *"
+    # GitHub utilise UTC : 13 h en été et 14 h en hiver correspondent à 15 h à Paris.
+    - cron: "0 13,14 * * *"
   workflow_dispatch:
 
 permissions:
@@ -26,7 +27,19 @@ jobs:
         with:
           fetch-depth: 1
 
+      - name: Vérifier l'heure française
+        id: time
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != "schedule" ] || [ "$(TZ=Europe/Paris date +%H)" = "15" ]; then
+            echo "run_backup=true" >> "$GITHUB_OUTPUT"
+            echo "Sauvegarde autorisée."
+          else
+            echo "run_backup=false" >> "$GITHUB_OUTPUT"
+            echo "Ce déclenchement correspond à l'autre saison horaire : aucune sauvegarde."
+          fi
+
       - name: Vérifier les secrets Dropbox
+        if: steps.time.outputs.run_backup == 'true'
         id: config
         env:
           DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
@@ -47,18 +60,18 @@ jobs:
           fi
 
       - name: Installer le client Dropbox
-        if: steps.config.outputs.configured == 'true'
+        if: steps.time.outputs.run_backup == 'true' && steps.config.outputs.configured == 'true'
         run: python -m pip install --disable-pip-version-check dropbox
 
       - name: Préparer le nom de la sauvegarde
-        if: steps.config.outputs.configured == 'true'
+        if: steps.time.outputs.run_backup == 'true' && steps.config.outputs.configured == 'true'
         id: prepare
         run: |
           mkdir -p "$RUNNER_TEMP/pv-backup"
           echo "stamp=$(date -u +'%Y-%m-%d_%H-%M-%S')" >> "$GITHUB_OUTPUT"
 
       - name: Exporter la base via le réseau privé Render
-        if: steps.config.outputs.configured == 'true'
+        if: steps.time.outputs.run_backup == 'true' && steps.config.outputs.configured == 'true'
         env:
           STAMP: ${{ steps.prepare.outputs.stamp }}
         run: |
@@ -72,7 +85,7 @@ jobs:
           python -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["format"]=="petit-vingtieme-postgres-json-v1"; print("Export de base reçu et vérifié.")' "$RUNNER_TEMP/pv-backup/database-$STAMP.json"
 
       - name: Envoyer et vérifier la sauvegarde de la base
-        if: steps.config.outputs.configured == 'true'
+        if: steps.time.outputs.run_backup == 'true' && steps.config.outputs.configured == 'true'
         env:
           DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
           DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
@@ -80,7 +93,7 @@ jobs:
         run: python scripts/backup_dropbox.py database "$RUNNER_TEMP/pv-backup/database-$STAMP.json"
 
       - name: Sauvegarder le code et les images chaque dimanche ou au lancement manuel
-        if: steps.config.outputs.configured == 'true'
+        if: steps.time.outputs.run_backup == 'true' && steps.config.outputs.configured == 'true'
         env:
           DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
           DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
