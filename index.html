@@ -234,8 +234,12 @@ function showLayoutChoice(){ $('layoutChoice').hidden=false; }
 document.querySelectorAll('[data-layout-choice]').forEach(button=>button.addEventListener('click',()=>{applyDisplayMode(button.dataset.layoutChoice);$('layoutChoice').hidden=true;renderPage();}));
 $('changeLayout').addEventListener('click',showLayoutChoice);
 showLayoutChoice();
-let ownedIssues=JSON.parse(localStorage.getItem('pv-owned-issues')||'[]');
-let issueDetails=JSON.parse(localStorage.getItem('pv-issue-details')||'{}');
+function readStoredJSON(key,fallback,check){
+ try{const raw=localStorage.getItem(key);if(!raw)return fallback;const value=JSON.parse(raw);return check(value)?value:fallback;}
+ catch(error){console.warn("Donnée locale illisible ("+key+") :",error);return fallback;}
+}
+let ownedIssues=readStoredJSON('pv-owned-issues',[],Array.isArray);
+let issueDetails=readStoredJSON('pv-issue-details',{},value=>value&&typeof value==='object'&&!Array.isArray(value));
 function queueAccountSync(){scheduleAccountSync().catch(()=>{});}
 function saveDetails(){localStorage.setItem('pv-issue-details',JSON.stringify(issueDetails));queueAccountSync();}
 function saveOwned(){localStorage.setItem('pv-owned-issues',JSON.stringify(ownedIssues));renderOwned();queueAccountSync();}
@@ -1172,7 +1176,15 @@ function scheduleAccountSync(){
  return accountSyncPromise;
 }
 async function syncCollection(){return scheduleAccountSync();}
-async function loadAccountCollection(){const data=await accountRequest("/api/collection");ownedIssues=Array.isArray(data.owned_issues)?data.owned_issues:[];issueDetails=data.issue_details&&typeof data.issue_details==="object"?data.issue_details:{};localStorage.setItem("pv-owned-issues",JSON.stringify(ownedIssues));localStorage.setItem("pv-issue-details",JSON.stringify(issueDetails));renderOwned();renderPage();updateOwnedCount();renderInfo();}
+async function loadAccountCollection(){
+ const data=await accountRequest("/api/collection");
+ if(!Array.isArray(data.owned_issues)||!data.issue_details||typeof data.issue_details!=="object"||Array.isArray(data.issue_details)){
+  throw new Error("Les données du compte sont illisibles. Les données de cet appareil sont conservées.");
+ }
+ ownedIssues=data.owned_issues;issueDetails=data.issue_details;
+ localStorage.setItem("pv-owned-issues",JSON.stringify(ownedIssues));localStorage.setItem("pv-issue-details",JSON.stringify(issueDetails));
+ renderOwned();renderPage();updateOwnedCount();renderInfo();
+}
 $("accountOpen").addEventListener("click",openAccount);$("accountClose").addEventListener("click",closeAccount);
 $("accountModal").addEventListener("click",e=>{if(e.target===$("accountModal"))closeAccount();});
 $("accountMode").addEventListener("click",()=>{accountMode=accountMode==="login"?"register":"login";$("accountTitle").textContent=accountMode==="register"?"Créer un compte":"Connexion";$("accountSubmit").textContent=accountMode==="register"?"Créer mon compte":"Se connecter";$("accountMode").textContent=accountMode==="register"?"Me connecter":"Créer un compte";$("accountSwitch").firstChild.textContent=accountMode==="register"?"Déjà un compte ? ":"Pas encore de compte ? ";accountMessage("");});
