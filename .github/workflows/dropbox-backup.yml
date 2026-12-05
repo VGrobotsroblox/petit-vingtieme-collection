@@ -86,7 +86,7 @@ jobs:
           DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
           STAMP: ${{ steps.prepare.outputs.stamp }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || [ "$(date -u +%u)" = "7" ]; then
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || [ "$GITHUB_EVENT_NAME" = "push" ] || [ "$(date -u +%u)" = "7" ]; then
             git archive --format=tar HEAD | gzip -1 > "$RUNNER_TEMP/pv-backup/site-$STAMP.tar.gz"
             python scripts/backup_dropbox.py site "$RUNNER_TEMP/pv-backup/site-$STAMP.tar.gz"
           else
