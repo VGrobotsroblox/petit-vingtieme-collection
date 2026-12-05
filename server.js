@@ -3,6 +3,7 @@ const { Pool } = require("pg");
 const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
 const rateLimit = require("express-rate-limit");
+const { validateCollectionPayload } = require("./lib/collection");
 const app = express();
 app.set("trust proxy", 1);
 app.use(express.json({limit:"100kb"}));
@@ -61,10 +62,19 @@ app.post("/api/register",authLimit,async(req,res,next)=>{
   if(!/^[a-zA-Z0-9_-]{3,24}$/.test(username)) return res.status(400).json({error:"Nom d’utilisateur : 3 à 24 caractères, lettres, chiffres, _ ou -."});
   if(password.length<10 || password.length>100) return res.status(400).json({error:"Le mot de passe doit contenir entre 10 et 100 caractères."});
   const passwordHash=await bcrypt.hash(password,12);
-  const created=await pool.query("INSERT INTO users(username,password_hash) VALUES($1,$2) RETURNING id,username",[username,passwordHash]);
   const token=crypto.randomBytes(32).toString("base64url");
-  await pool.query("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES($1,$2,NOW()+INTERVAL '30 days')",[hashToken(token),created.rows[0].id]);
-  await pool.query("INSERT INTO collections(user_id) VALUES($1)",[created.rows[0].id]);
+  const client=await pool.connect();
+  let created;
+  try{
+   await client.query("BEGIN");
+   created=await client.query("INSERT INTO users(username,password_hash) VALUES($1,$2) RETURNING id,username",[username,passwordHash]);
+   await client.query("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES($1,$2,NOW()+INTERVAL '30 days')",[hashToken(token),created.rows[0].id]);
+   await client.query("INSERT INTO collections(user_id) VALUES($1)",[created.rows[0].id]);
+   await client.query("COMMIT");
+  }catch(error){
+   await client.query("ROLLBACK");
+   throw error;
+  }finally{client.release();}
   res.status(201).json({token,user:created.rows[0]});
  }catch(e){if(e.code==="23505")return res.status(409).json({error:"Ce nom d’utilisateur est déjà pris."});next(e)}
 });
@@ -84,10 +94,9 @@ app.get("/api/collection",auth,async(req,res,next)=>{
 });
 app.put("/api/collection",auth,async(req,res,next)=>{
  try{
-  const owned=Array.isArray(req.body.owned_issues)?req.body.owned_issues:[];
-  const details=req.body.issue_details && typeof req.body.issue_details==="object" && !Array.isArray(req.body.issue_details)?req.body.issue_details:{};
-  if(owned.length>599 || JSON.stringify(details).length>80000) return res.status(400).json({error:"Collection trop volumineuse."});
-  await pool.query("INSERT INTO collections(user_id,owned_issues,issue_details,updated_at) VALUES($1,$2::jsonb,$3::jsonb,NOW()) ON CONFLICT(user_id) DO UPDATE SET owned_issues=EXCLUDED.owned_issues,issue_details=EXCLUDED.issue_details,updated_at=NOW()",[req.user.id,JSON.stringify(owned),JSON.stringify(details)]);
+  const validation=validateCollectionPayload(req.body);
+  if(!validation.ok) return res.status(400).json({error:validation.error});
+  await pool.query("INSERT INTO collections(user_id,owned_issues,issue_details,updated_at) VALUES($1,$2::jsonb,$3::jsonb,NOW()) ON CONFLICT(user_id) DO UPDATE SET owned_issues=EXCLUDED.owned_issues,issue_details=EXCLUDED.issue_details,updated_at=NOW()",[req.user.id,JSON.stringify(validation.owned),JSON.stringify(validation.details)]);
   res.json({ok:true});
  }catch(e){next(e)}
 });
