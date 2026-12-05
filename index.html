@@ -168,12 +168,16 @@ body.dark-theme .theme-toggle{background:#c49b52;color:#17251f}
 .owned-book .issue.owned .owned-details-button{background:#27834a}
 .details-panel .owned-detail-field{display:block;margin:14px 0;font:700 13px Arial,sans-serif}
 .details-panel .owned-detail-field input{display:block;width:100%;margin-top:7px;padding:11px;border:1px solid #bdb29e;border-radius:5px;font:15px Arial,sans-serif;background:#fff;color:#17251f}
+.details-panel .owned-detail-field input:focus{outline:2px solid #27834a;outline-offset:1px;border-color:#27834a;box-shadow:0 0 0 3px #27834a22;accent-color:#27834a}
+.details-panel .owned-detail-field input::selection{background:#b9e2c2;color:#17251f}
 .details-panel .owned-detail-prices{padding:10px 12px;background:#f7f2e7;border-radius:7px}
 .details-panel .owned-detail-prices h3{margin:4px 0 8px}
 body.dark-theme .owned-book .issue:not(.owned){background:linear-gradient(145deg,#454a47,#343a36);border-color:#656d68;color:#e0e2df}
 body.dark-theme .owned-book .issue:not(.owned) .issue-image{background:#303632;border-color:#68716b}
 body.dark-theme .owned-book .issue.owned{background:linear-gradient(145deg,#24452e,#1d3826);border-color:#3c9b5b;color:#e7f5e9}
 body.dark-theme .details-panel .owned-detail-field input{background:#17201b;color:#eee8dc;border-color:#566258}
+body.dark-theme .details-panel .owned-detail-field input:focus{outline-color:#3c9b5b;border-color:#3c9b5b;box-shadow:0 0 0 3px #3c9b5b33}
+body.dark-theme .details-panel .owned-detail-field input::selection{background:#356b45;color:#fff}
 body.dark-theme .details-panel .owned-detail-prices{background:#29342d}
 @media(max-width:600px){.owned-book .issue{min-height:270px}.owned-details-button{padding:12px 6px}}
 </style></head><body><button class="theme-toggle" id="themeToggle" type="button" aria-label="Activer le mode sombre" aria-pressed="false"><span class="theme-icon" id="themeIcon">☾</span><span id="themeLabel">SOMBRE</span></button>
