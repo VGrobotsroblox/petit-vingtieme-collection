@@ -26,8 +26,7 @@ button{border:0;border-radius:7px;padding:11px 14px;background:var(--gold);color
 <section id="loginPanel" class="panel login">
  <h1>Connexion administrateur</h1><p class="muted">Espace réservé à l'administration du site.</p>
  <form id="loginForm">
-  <div class="field"><label for="username">Identifiant administrateur</label><input id="username" autocomplete="username" required maxlength="24"></div>
-  <div class="field"><label for="password">Mot de passe</label><input id="password" type="password" autocomplete="current-password" required></div>
+  <div class="field"><label for="adminCode">Code administrateur à 6 chiffres</label><input id="adminCode" type="password" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" required></div>
   <button type="submit" id="loginButton">Se connecter</button><div id="loginMessage" class="message" role="status"></div>
  </form>
 </section>
@@ -62,7 +61,7 @@ $("detailStats").innerHTML='<div class="stat"><span>Numéros possédés</span><s
 $("detailActions").innerHTML='<button class="'+(u.status==="active"?"danger":"success")+'" data-action="status">'+(u.status==="active"?"Suspendre le compte":"Réactiver le compte")+'</button><button class="secondary" data-action="freeze">'+(u.collection_frozen?"Débloquer la collection":"Geler la collection")+'</button><button class="danger" data-action="delete">Supprimer le compte</button>';
 $("collectionTable").innerHTML=rows.length?'<table><thead><tr><th>Numéro</th><th>Date d’acquisition</th><th>Exemplaires</th><th>Prix renseignés</th></tr></thead><tbody>'+rows.join("")+'</tbody></table>':'<div class="empty">Aucun numéro enregistré dans cette collection.</div>';
 }
-$("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginButton").disabled=true;$("loginMessage").textContent="Connexion…";try{const data=await api("/api/login",{method:"POST",body:JSON.stringify({username:$("username").value,password:$("password").value})});if(data.user.role!=="admin"){await fetch(API+"/api/logout",{method:"POST",headers:{Authorization:"Bearer "+data.token}});throw new Error("Ce compte n’a pas les droits administrateur.");}token=data.token;sessionStorage.setItem("pv-admin-token",token);$("password").value="";show("dashboard");await loadUsers();}catch(e){$("loginMessage").textContent=e.message;}finally{$("loginButton").disabled=false;}});
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginButton").disabled=true;$("loginMessage").textContent="Connexion…";try{const data=await api("/api/admin/login",{method:"POST",body:JSON.stringify({code:$("adminCode").value})});token=data.token;sessionStorage.setItem("pv-admin-token",token);$("adminCode").value="";show("dashboard");await loadUsers();}catch(e){$("loginMessage").textContent=e.message;$("adminCode").value="";}finally{$("loginButton").disabled=false;}});
 function logout(){token="";currentUser=null;sessionStorage.removeItem("pv-admin-token");show("loginPanel");}
 $("logout").onclick=async()=>{try{await api("/api/logout",{method:"POST"});}catch{}logout();};
 $("refresh").onclick=loadUsers;$("back").onclick=()=>{show("dashboard");loadUsers();};
