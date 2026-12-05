@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#191919">
+<title>Administration — Petit Vingtième</title>
+<style>
+:root{color-scheme:dark;--bg:#111;--panel:#1c1c1c;--panel2:#252525;--line:#393939;--text:#f4f1eb;--muted:#aaa49a;--red:#b64036;--gold:#c49b52;--green:#367c52}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px Arial,sans-serif}
+header{padding:22px max(18px,calc((100vw - 1100px)/2));background:#191919;border-bottom:3px solid var(--red);display:flex;align-items:center;justify-content:space-between;gap:15px}
+.brand{font-size:11px;letter-spacing:3px;color:var(--gold);font-weight:bold}.brand strong{display:block;color:white;font:500 27px Georgia,serif;letter-spacing:0;margin-top:7px}
+main{max-width:1100px;margin:32px auto;padding:0 18px}.hidden{display:none!important}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px}
+.login{max-width:420px;margin:9vh auto}.login h1,.section-title{font:500 29px Georgia,serif;margin:0 0 8px}.muted{color:var(--muted);line-height:1.55}.field{display:grid;gap:7px;margin:17px 0}.field label{font-size:12px;color:var(--muted)}input{width:100%;padding:13px;border-radius:7px;border:1px solid #555;background:#111;color:white;font:15px Arial}
+button{border:0;border-radius:7px;padding:11px 14px;background:var(--gold);color:#171717;font-weight:bold;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.secondary{background:#333;color:#fff;border:1px solid #555}.danger{background:#8d302a;color:#fff}.success{background:#286341;color:#fff}.top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.message{min-height:20px;color:#e7bc75;font-size:13px;margin-top:12px}.toolbar{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:17px}
+.user-list{display:grid;gap:10px}.user{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:15px}.user-name{font-weight:bold;font-size:16px}.user-meta{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5}.pill{display:inline-block;padding:4px 8px;border-radius:30px;font-size:11px;background:#333;color:#ddd;margin-right:5px}.pill.red{background:#5b2925;color:#ffb6ac}.pill.green{background:#244a32;color:#b9edc8}
+.back{margin-bottom:17px}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:17px 0}.stat{padding:15px;background:var(--panel2);border:1px solid var(--line);border-radius:9px}.stat span{display:block;color:var(--muted);font-size:12px}.stat strong{display:block;font-size:24px;margin-top:8px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0 22px}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:8px}table{border-collapse:collapse;width:100%;min-width:560px;background:var(--panel2)}th,td{text-align:left;padding:11px 13px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--gold);font-size:11px;text-transform:uppercase;letter-spacing:1px}tr:last-child td{border-bottom:0}.empty{padding:25px;text-align:center;color:var(--muted)}
+@media(max-width:600px){header{align-items:flex-start}.brand strong{font-size:22px}.user{grid-template-columns:1fr}.user button{width:100%}.stats{grid-template-columns:1fr 1fr}.panel{padding:17px}.toolbar{align-items:flex-start}}
+</style>
+</head>
+<body>
+<header><div class="brand">PETIT VINGTIÈME<strong>Administration privée</strong></div><div class="top-actions"><button id="logout" class="secondary hidden">Déconnexion</button></div></header>
+<main>
+<section id="loginPanel" class="panel login">
+ <h1>Connexion administrateur</h1><p class="muted">Espace réservé à l'administration du site.</p>
+ <form id="loginForm">
+  <div class="field"><label for="username">Identifiant administrateur</label><input id="username" autocomplete="username" required maxlength="24"></div>
+  <div class="field"><label for="password">Mot de passe</label><input id="password" type="password" autocomplete="current-password" required></div>
+  <button type="submit" id="loginButton">Se connecter</button><div id="loginMessage" class="message" role="status"></div>
+ </form>
+</section>
+<section id="dashboard" class="hidden">
+ <div class="toolbar"><div><div class="section-title">Comptes utilisateurs</div><div class="muted">Consulte les collections et gère les accès.</div></div><button id="refresh" class="secondary">Actualiser</button></div>
+ <div id="users" class="user-list panel"><div class="empty">Chargement…</div></div><div id="dashboardMessage" class="message"></div>
+</section>
+<section id="detail" class="hidden">
+ <button id="back" class="secondary back">← Retour aux comptes</button>
+ <div class="panel">
+  <div class="toolbar"><div><div class="section-title" id="detailName">Compte</div><div class="muted" id="detailCreated"></div></div><span id="detailStatus" class="pill"></span></div>
+  <div id="detailStats" class="stats"></div>
+  <div id="detailActions" class="actions"></div>
+  <h3>Collection possédée</h3><div id="collectionTable" class="table-wrap"></div>
+ </div>
+</section>
+</main>
+<script>
+const API="https://petit-vingtieme-comptes-api.onrender.com";
+let token=sessionStorage.getItem("pv-admin-token")||"",currentUser=null;
+const $=id=>document.getElementById(id);
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function money(n){return Number(n||0).toLocaleString("fr-FR",{style:"currency",currency:"EUR"});}
+async function api(path,options={}){const r=await fetch(API+path,{...options,headers:{"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{}),...(options.headers||{})},cache:"no-store"});const data=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(data.error||"Erreur de connexion.");e.status=r.status;throw e;}return data;}
+function show(section){["loginPanel","dashboard","detail"].forEach(id=>$(id).classList.toggle("hidden",id!==section));$("logout").classList.toggle("hidden",!token);}
+async function loadUsers(){ $("users").innerHTML='<div class="empty">Chargement…</div>';try{const data=await api("/api/admin/users");if(!data.users.length){$("users").innerHTML='<div class="empty">Aucun compte utilisateur pour le moment.</div>';return;}$("users").innerHTML=data.users.map(u=>'<article class="user"><div><div class="user-name">'+esc(u.username)+'</div><div class="user-meta">'+Number(u.owned_count||0)+' numéro(s) possédé(s) · Créé le '+esc(new Date(u.created_at).toLocaleDateString("fr-FR"))+'<br><span class="pill '+(u.status==="active"?"green":"red")+'">'+(u.status==="active"?"Actif":"Suspendu")+'</span><span class="pill">'+(u.collection_frozen?"Collection gelée":"Collection modifiable")+'</span></div></div><button data-view="'+esc(u.id)+'">Voir le compte</button></article>').join("");}catch(e){$("users").innerHTML='<div class="empty">'+esc(e.message)+'</div>';if(e.status===401||e.status===403)logout();}}
+async function viewUser(id){try{const data=await api("/api/admin/users/"+encodeURIComponent(id));currentUser=data.user;renderUser();show("detail");}catch(e){$("dashboardMessage").textContent=e.message;show("dashboard");}}
+function renderUser(){const u=currentUser,owned=Array.isArray(u.owned_issues)?u.owned_issues:[],details=u.issue_details&&typeof u.issue_details==="object"?u.issue_details:{};let total=0,priced=0,rows=[];
+for(const key of owned){const d=details[key]||{},prices=Array.isArray(d.copyPrices)?d.copyPrices:(d.price!==undefined?[d.price]:[]),qty=Math.max(1,Number(d.quantity)||prices.length||1);let sum=0,count=0;for(const p of prices){if(String(p??"").trim()!==""&&Number.isFinite(Number(String(p).replace(",",".")))){sum+=Number(String(p).replace(",","."));count++;}}total+=sum;priced+=count;rows.push('<tr><td>'+esc(key.replace("-"," · n° "))+'</td><td>'+esc(d.date||"—")+'</td><td>'+qty+'</td><td>'+(count?money(sum):"—")+'</td></tr>');}
+$("detailName").textContent=u.username;$("detailCreated").textContent="Compte créé le "+new Date(u.created_at).toLocaleString("fr-FR");$("detailStatus").textContent=u.status==="active"?"Actif":"Suspendu";$("detailStatus").className="pill "+(u.status==="active"?"green":"red");
+$("detailStats").innerHTML='<div class="stat"><span>Numéros possédés</span><strong>'+owned.length+'</strong></div><div class="stat"><span>Progression sur 599</span><strong>'+((owned.length/599)*100).toLocaleString("fr-FR",{maximumFractionDigits:1})+' %</strong></div><div class="stat"><span>Total des prix renseignés</span><strong>'+money(total)+'</strong><span>'+priced+' prix renseigné(s)</span></div>';
+$("detailActions").innerHTML='<button class="'+(u.status==="active"?"danger":"success")+'" data-action="status">'+(u.status==="active"?"Suspendre le compte":"Réactiver le compte")+'</button><button class="secondary" data-action="freeze">'+(u.collection_frozen?"Débloquer la collection":"Geler la collection")+'</button><button class="danger" data-action="delete">Supprimer le compte</button>';
+$("collectionTable").innerHTML=rows.length?'<table><thead><tr><th>Numéro</th><th>Date d’acquisition</th><th>Exemplaires</th><th>Prix renseignés</th></tr></thead><tbody>'+rows.join("")+'</tbody></table>':'<div class="empty">Aucun numéro enregistré dans cette collection.</div>';
+}
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginButton").disabled=true;$("loginMessage").textContent="Connexion…";try{const data=await api("/api/login",{method:"POST",body:JSON.stringify({username:$("username").value,password:$("password").value})});if(data.user.role!=="admin"){await fetch(API+"/api/logout",{method:"POST",headers:{Authorization:"Bearer "+data.token}});throw new Error("Ce compte n’a pas les droits administrateur.");}token=data.token;sessionStorage.setItem("pv-admin-token",token);$("password").value="";show("dashboard");await loadUsers();}catch(e){$("loginMessage").textContent=e.message;}finally{$("loginButton").disabled=false;}});
+function logout(){token="";currentUser=null;sessionStorage.removeItem("pv-admin-token");show("loginPanel");}
+$("logout").onclick=async()=>{try{await api("/api/logout",{method:"POST"});}catch{}logout();};
+$("refresh").onclick=loadUsers;$("back").onclick=()=>{show("dashboard");loadUsers();};
+$("users").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(b)viewUser(b.dataset.view);});
+$("detailActions").addEventListener("click",async e=>{const b=e.target.closest("[data-action]");if(!b||!currentUser)return;const action=b.dataset.action;try{b.disabled=true;if(action==="status"){const status=currentUser.status==="active"?"suspended":"active";if(status==="suspended"&&!confirm("Suspendre ce compte ? Ses sessions seront déconnectées."))return;await api("/api/admin/users/"+currentUser.id,{method:"PATCH",body:JSON.stringify({status})});}
+if(action==="freeze"){await api("/api/admin/users/"+currentUser.id,{method:"PATCH",body:JSON.stringify({collection_frozen:!currentUser.collection_frozen})});}
+if(action==="delete"){if(!confirm("Supprimer définitivement ce compte et sa collection ? Cette action est irréversible."))return;await api("/api/admin/users/"+currentUser.id,{method:"DELETE"});show("dashboard");await loadUsers();return;}
+await viewUser(currentUser.id);
+}catch(err){alert(err.message);}finally{b.disabled=false;}});
+(async()=>{if(!token){show("loginPanel");return;}try{const me=await api("/api/me");if(me.user.role!=="admin")throw new Error("Accès administrateur refusé.");show("dashboard");await loadUsers();}catch{logout();}})();
+</script>
+</body></html>
