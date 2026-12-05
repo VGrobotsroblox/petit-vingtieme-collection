@@ -154,6 +154,28 @@ body.dark-theme .theme-toggle{background:#c49b52;color:#17251f}
 
 /* Verrouillage anti-clics accidentels */
 #pageLockToggle{position:fixed;top:14px;right:14px;z-index:20002;width:44px;height:44px;border:1px solid #c49b52;border-radius:9px;background:#17251f;color:#fff;font:22px Arial,sans-serif;cursor:pointer;box-shadow:0 3px 12px #0003}#pageLockToggle:hover{background:#2c4639}body.page-locked #pageLockToggle{background:#c49b52;color:#17251f}
+
+/* Interface livre de « Ce que j’ai » */
+.owned-book .issue:not(.owned){background:linear-gradient(145deg,#d2d2d2,#a9aaa9);border-color:#969997;color:#555b58;filter:grayscale(1);opacity:.88}
+.owned-book .issue:not(.owned) .issue-image{background:#b9bcba;border-color:#969b98;filter:grayscale(1)}
+.owned-book .issue:not(.owned) .issue-image img{filter:grayscale(1);opacity:.48}
+.owned-book .issue:not(.owned) small{color:#555b58}
+.owned-book .issue.owned{background:linear-gradient(145deg,#e1f4e5,#bfe2c7);border:2px solid #27834a;color:#173b25}
+.owned-book .issue.owned .issue-image{border-color:#65a879;background:#e8f5eb}
+.owned-details-button{display:block;width:100%;margin-top:12px;padding:13px 8px;border:0;border-radius:5px;background:#17251f;color:#fff;font:700 13px Arial,sans-serif;letter-spacing:1px;cursor:pointer;min-height:44px}
+.owned-details-button:hover{background:#2c7950}
+.owned-book .issue:not(.owned) .owned-details-button{background:#5b615e;color:#fff}
+.owned-book .issue.owned .owned-details-button{background:#27834a}
+.details-panel .owned-detail-field{display:block;margin:14px 0;font:700 13px Arial,sans-serif}
+.details-panel .owned-detail-field input{display:block;width:100%;margin-top:7px;padding:11px;border:1px solid #bdb29e;border-radius:5px;font:15px Arial,sans-serif;background:#fff;color:#17251f}
+.details-panel .owned-detail-prices{padding:10px 12px;background:#f7f2e7;border-radius:7px}
+.details-panel .owned-detail-prices h3{margin:4px 0 8px}
+body.dark-theme .owned-book .issue:not(.owned){background:linear-gradient(145deg,#454a47,#343a36);border-color:#656d68;color:#e0e2df}
+body.dark-theme .owned-book .issue:not(.owned) .issue-image{background:#303632;border-color:#68716b}
+body.dark-theme .owned-book .issue.owned{background:linear-gradient(145deg,#24452e,#1d3826);border-color:#3c9b5b;color:#e7f5e9}
+body.dark-theme .details-panel .owned-detail-field input{background:#17201b;color:#eee8dc;border-color:#566258}
+body.dark-theme .details-panel .owned-detail-prices{background:#29342d}
+@media(max-width:600px){.owned-book .issue{min-height:270px}.owned-details-button{padding:12px 6px}}
 </style></head><body><button class="theme-toggle" id="themeToggle" type="button" aria-label="Activer le mode sombre" aria-pressed="false"><span class="theme-icon" id="themeIcon">☾</span><span id="themeLabel">SOMBRE</span></button>
 <button id="pageLockToggle" type="button" aria-label="Verrouiller la page" aria-pressed="false" title="Verrouiller la page">🔓</button>
 <div class="layout-choice" id="layoutChoice" hidden><div class="layout-choice-panel"><div class="brand">LE PETIT VINGTIÈME</div><h2>Comment veux-tu consulter ta collection ?</h2><p>Choisis la présentation qui te convient. Tu pourras changer de version plus tard.</p><div class="layout-choice-options"><button type="button" data-layout-choice="phone"><strong>Version téléphone</strong><span>2 cases par ligne</span></button><button type="button" data-layout-choice="pc"><strong>Version PC</strong><span>5 cases par ligne</span></button></div></div></div><header><div class="brand">Collection historique</div><h1>Le Petit Vingtième</h1><div class="sub">Collection complète · 1928 à 1940</div><div class="collection-total">Mes exemplaires : <strong id="ownedCount">0</strong> / 599</div><nav><button class="active" data-view="home">Accueil</button><button data-view="collection">Ma collection</button><button data-view="owned">Ce que j’ai</button><button data-view="info">Informations</button></nav><div class="account-bar"><span id="accountStatus">Mode invité</span><button id="accountOpen" type="button">Connexion / Inscription</button></div><button class="layout-change" id="changeLayout" type="button">Changer de version</button></header>
@@ -162,7 +184,7 @@ body.dark-theme .theme-toggle{background:#c49b52;color:#17251f}
 <section class="view hidden" id="collection"><div class="book-wrap"><article class="book" id="book"><div class="page" id="bookPage">
 <div class="small-name" id="imageName"></div><div class="year-intro" id="yearIntro"></div><div class="collection-navigation"><div class="controls"><button id="prev" disabled>← Précédent</button><span class="counter" id="counter">1 / 13</span><button id="next">Suivant →</button></div><div class="years" id="years" aria-label="Choisir une année"></div></div><div class="issue-filters" id="issueFilters" aria-label="Filtrer les numéros"><button type="button" class="active" data-filter="all">Tous</button><button type="button" data-filter="owned">Possédés</button><button type="button" data-filter="missing">Manquants</button></div><div class="issues-title" id="issuesTitle"></div><div class="issues" id="issues"></div>
 </div></article></div></section>
-<section class="view hidden" id="owned"><div class="welcome"><h2>Ce que j’ai</h2><p class="owned-summary" id="ownedSummary">Aucun numéro ajouté.</p><div id="ownedList"></div></div></section>
+<section class="view hidden" id="owned"><div class="info-heading"><div><div class="info-kicker">MA COLLECTION</div><h2>Ce que j’ai</h2><p class="owned-summary" id="ownedSummary">0 numéro possédé sur 599.</p></div></div><div class="book-wrap owned-book-wrap"><article class="book owned-book" id="ownedBook"><div class="page" id="ownedBookPage"><div class="small-name" id="ownedImageName">ARCHIVES DU PETIT VINGTIÈME</div><div class="year-intro" id="ownedYearIntro"></div><div class="collection-navigation"><div class="controls"><button id="ownedPrev" type="button" disabled>← Précédent</button><span class="counter" id="ownedCounter">1 / 13</span><button id="ownedNext" type="button">Suivant →</button></div><div class="years" id="ownedYears" aria-label="Choisir une année"></div></div><div class="issues-title" id="ownedIssuesTitle"></div><div class="issues" id="ownedIssues"></div></div></article></div><div id="ownedList" hidden></div></section>
 <section class="view hidden" id="info">
  <div class="info-heading"><div><div class="info-kicker">TABLEAU DE BORD</div><h2>Ma collection en chiffres</h2><p>Les statistiques sont calculées automatiquement à partir de tes numéros et de tes prix enregistrés.</p></div></div>
  <div class="info-cards">
@@ -199,6 +221,7 @@ const pages=[
 ];
 
 let current=0;
+let ownedCurrent=0;
 let issueFilter="all";
 const $=id=>document.getElementById(id);
 let displayMode='';
@@ -222,19 +245,51 @@ function getCopyPrices(d){
  d.copyPrices=prices;d.quantity=quantity;return prices;
 }
 function renderOwned(){
- const list=$('ownedList');if(!list)return;
  let total=0,copies=0;
  ownedIssues.forEach(key=>{
   const d=issueDetails[key]||(issueDetails[key]={});
   const prices=getCopyPrices(d);copies+=prices.length;
   prices.forEach(price=>{const value=Number(String(price??'').replace(',','.'));if(Number.isFinite(value)&&value>0)total+=value;});
  });
- $('ownedSummary').innerHTML=ownedIssues.length+' édition(s) différentes.<br><strong>Nombre total d’exemplaires : '+copies+'</strong><br><strong>Total payé : '+total.toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+'</strong>';
+ $('ownedSummary').textContent=ownedIssues.length+' numéro(s) possédé(s) sur 599 · '+copies+' exemplaire(s) · '+total.toLocaleString('fr-FR',{style:'currency',currency:'EUR'})+' renseignés';
  updateOwnedCount();
- list.innerHTML=ownedIssues.map(key=>{
-  const [year,num]=key.split('-');const d=issueDetails[key]||{};const prices=getCopyPrices(d);const expanded=expandedIssues.has(key);
-  return '<div class="owned-row"><span><div class="owned-heading"><button class="expand-copy" data-toggle="'+key+'" aria-expanded="'+expanded+'" aria-label="Afficher les exemplaires">'+(expanded?'▾':'▸')+'</button><strong>'+year+' — Numéro '+num+'</strong></div><small>Date d’acquisition : '+(d.date||'date inconnue')+'</small><br><label>Quantité possédée <input type="number" min="1" step="1" inputmode="numeric" data-quantity="'+key+'" value="'+prices.length+'" aria-label="Nombre d’exemplaires possédés"></label><div class="copy-prices" '+(expanded?'':'hidden')+'>'+prices.map((price,i)=>'<div class="copy-price-row"><label>Exemplaire '+(i+1)+' — Prix (€)</label><input type="number" min="0" step="0.01" inputmode="decimal" data-copy-price="'+key+'" data-copy-index="'+i+'" value="'+String(price??'')+'" placeholder="Prix"></div>').join('')+'</div></span><button data-remove="'+key+'">Retirer</button></div>';
- }).join('')||'<p>Tu n’as encore ajouté aucun numéro.</p>';
+ renderOwnedBook();
+}
+function renderOwnedBook(){
+ const p=pages[ownedCurrent];if(!p)return;
+ $('ownedYearIntro').innerHTML='<div>'+p.year+'</div>';
+ $('ownedIssuesTitle').textContent=p.count+' numéros recensés pour '+p.year;
+ $('ownedIssues').style.gridTemplateColumns='repeat('+(displayMode==='phone'?2:5)+',minmax(0,1fr))';
+ $('ownedIssues').innerHTML=Array.from({length:p.count},(_,i)=>{
+  const issueNum=p.year===1929?i+10:i+1;
+  const num=String(issueNum).padStart(2,'0');
+  const key=p.year+'-'+num;
+  const has=ownedIssues.includes(key);
+  const image=issueImages[key];
+  return '<article class="issue '+(has?'owned':'missing')+'" style="--card-index:'+i+'"><div class="issue-image" aria-hidden="true">'+(image?'<img src="'+image+'" alt="Couverture du numéro '+num+'" loading="lazy">':'')+'</div><strong>Numéro '+num+'</strong><small>'+(has?'✓ POSSÉDÉ':'À TROUVER')+'</small><button class="owned-details-button" type="button" data-owned-details="'+key+'">DÉTAILS</button></article>';
+ }).join('');
+ $('ownedCounter').textContent=(ownedCurrent+1)+' / '+pages.length;
+ $('ownedPrev').disabled=ownedCurrent===0;
+ $('ownedNext').disabled=ownedCurrent===pages.length-1;
+ document.querySelectorAll('#ownedYears button').forEach((b,i)=>b.classList.toggle('active',i===ownedCurrent));
+}
+function escapeOwnedText(value){
+ return String(value??'').replace(/[&<>"]/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[char]));
+}
+function openOwnedDetails(key){
+ const [year,num]=key.split('-');
+ const has=ownedIssues.includes(key);
+ const d=issueDetails[key]||(issueDetails[key]={});
+ const prices=getCopyPrices(d);
+ const parts=String(d.date||'').split('/');
+ const dateValue=parts.length===3?parts[2]+'-'+parts[1].padStart(2,'0')+'-'+parts[0].padStart(2,'0'):'';
+ $('detailsHeading').textContent='Détails — numéro '+num+' · '+year;
+ if(!has){
+  $('detailsContent').innerHTML='<p>Ce numéro ne fait pas encore partie de ta collection.</p><p>Il apparaît en gris dans ce livre.</p>';
+ }else{
+  $('detailsContent').innerHTML='<p><strong>Ce numéro est dans ta collection.</strong></p><label class="owned-detail-field">Date d’acquisition<input type="date" data-owned-date="'+key+'" value="'+escapeOwnedText(dateValue)+'"></label><label class="owned-detail-field">Quantité possédée<input type="number" min="1" max="999" step="1" data-owned-quantity="'+key+'" value="'+prices.length+'"></label><div class="owned-detail-prices"><h3>Prix de chaque exemplaire (€)</h3>'+prices.map((price,i)=>'<label class="owned-detail-field">Exemplaire '+(i+1)+'<input type="number" min="0" step="0.01" inputmode="decimal" data-owned-price="'+key+'" data-owned-index="'+i+'" value="'+escapeOwnedText(price)+'" placeholder="Prix d’achat"></label>').join('')+'</div>';
+ }
+ $('detailsModal').hidden=false;
 }
 function openDetails(year,num){
  $('detailsHeading').textContent='Édition n° '+num+' — '+year;
@@ -1010,6 +1065,25 @@ $('ownedList').onchange=e=>{
 };
 $('years').innerHTML=pages.map((p,i)=>'<button data-index="'+i+'">'+p.year+'</button>').join('');
 $('years').onclick=e=>{const b=e.target.closest('button[data-index]');if(b){current=+b.dataset.index;renderPage()}};
+$('ownedYears').innerHTML=pages.map((p,i)=>'<button type="button" data-index="'+i+'">'+p.year+'</button>').join('');
+$('ownedYears').onclick=e=>{const b=e.target.closest('button[data-index]');if(b){ownedCurrent=+b.dataset.index;renderOwnedBook();}};
+$('ownedPrev').onclick=()=>{if(ownedCurrent>0){ownedCurrent--;renderOwnedBook();}};
+$('ownedNext').onclick=()=>{if(ownedCurrent<pages.length-1){ownedCurrent++;renderOwnedBook();}};
+$('ownedIssues').onclick=e=>{const b=e.target.closest('[data-owned-details]');if(b)openOwnedDetails(b.dataset.ownedDetails);};
+$('detailsContent').addEventListener('change',e=>{
+ const field=e.target;
+ const dateField=field.closest('[data-owned-date]');
+ const quantityField=field.closest('[data-owned-quantity]');
+ const priceField=field.closest('[data-owned-price]');
+ if(!dateField&&!quantityField&&!priceField)return;
+ const key=dateField?dateField.dataset.ownedDate:quantityField?quantityField.dataset.ownedQuantity:priceField.dataset.ownedPrice;
+ const d=issueDetails[key]||(issueDetails[key]={});
+ const prices=getCopyPrices(d);
+ if(dateField){const value=dateField.value;d.date=value?new Date(value+'T12:00:00').toLocaleDateString('fr-FR'):'';}
+ if(quantityField){const quantity=Math.max(1,Math.min(999,parseInt(quantityField.value,10)||1));d.copyPrices=prices.slice(0,quantity);while(d.copyPrices.length<quantity)d.copyPrices.push('');d.quantity=quantity;}
+ if(priceField){const index=Number(priceField.dataset.ownedIndex);d.copyPrices=prices;d.copyPrices[index]=priceField.value;d.quantity=prices.length;}
+ saveDetails();renderOwned();renderInfo();
+});
 document.addEventListener('keydown',e=>{if(!$('collection').classList.contains('hidden')){if(e.key==='ArrowLeft')turn(-1);if(e.key==='ArrowRight')turn(1)}});
 
 function renderInfo(){
