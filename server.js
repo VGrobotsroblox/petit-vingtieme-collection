@@ -74,7 +74,7 @@ async function init(){
 function hashToken(token){return crypto.createHash("sha256").update(token).digest("hex")}
 async function auth(req,res,next){
  try{
-  const token=(req.headers.authorization||"").replace(/^Bearer\\s+/i,"");
+  const token=(req.headers.authorization||"").replace(/^Bearer\s+/i,"");
   if(!token) return res.status(401).json({error:"Connexion requise."});
   const result=await pool.query("SELECT u.id,u.username,u.role,u.status,u.collection_frozen FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>NOW()",[hashToken(token)]);
   if(!result.rowCount) return res.status(401).json({error:"Session expirée. Reconnecte-toi."});
@@ -220,7 +220,7 @@ app.delete("/api/admin/users/:id",auth,adminOnly,async(req,res,next)=>{
 let githubJwks;
 app.get("/internal/backup", async (req,res,next) => {
  try {
-  const bearer=(req.headers.authorization||"").match(/^Bearer\\s+(.+)$/i);
+  const bearer=(req.headers.authorization||"").match(/^Bearer\s+(.+)$/i);
   if(!bearer) return res.sendStatus(401);
   const {createRemoteJWKSet,jwtVerify}=await import("jose");
   githubJwks ||= createRemoteJWKSet(new URL("https://token.actions.githubusercontent.com/.well-known/jwks"));
