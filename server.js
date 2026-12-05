@@ -22,7 +22,7 @@ app.use((req,res,next)=>{
     res.setHeader("Access-Control-Allow-Origin",origin);
     res.setHeader("Vary","Origin");
     res.setHeader("Access-Control-Allow-Headers","Content-Type, Authorization");
-    res.setHeader("Access-Control-Allow-Methods","GET,POST,PUT,DELETE,OPTIONS");
+    res.setHeader("Access-Control-Allow-Methods","GET,POST,PUT,PATCH,DELETE,OPTIONS");
   }
   if(req.method==="OPTIONS") return res.sendStatus(204);
   next();
@@ -33,6 +33,9 @@ async function init(){
   id BIGSERIAL PRIMARY KEY, username VARCHAR(24) UNIQUE NOT NULL,
   password_hash TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
  )`);
+ await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(16) NOT NULL DEFAULT 'user'");
+ await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS status VARCHAR(16) NOT NULL DEFAULT 'active'");
+ await pool.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS collection_frozen BOOLEAN NOT NULL DEFAULT FALSE");
  await pool.query(`CREATE TABLE IF NOT EXISTS sessions(
   token_hash TEXT PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   expires_at TIMESTAMPTZ NOT NULL
@@ -43,16 +46,45 @@ async function init(){
   issue_details JSONB NOT NULL DEFAULT '{}'::jsonb,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
  )`);
+ // Le compte admin est créé uniquement depuis les variables privées de Render.
+ const adminUsername=String(process.env.ADMIN_USERNAME||"").trim().toLowerCase();
+ const adminPassword=String(process.env.ADMIN_PASSWORD||"");
+ if(adminUsername && adminPassword){
+  if(!/^[a-z0-9_-]{3,24}$/.test(adminUsername) || adminPassword.length<14 || adminPassword.length>100){
+   throw new Error("Configuration ADMIN_USERNAME/ADMIN_PASSWORD invalide (mot de passe de 14 à 100 caractères).");
+  }
+  const found=await pool.query("SELECT id,role FROM users WHERE lower(username)=lower($1)",[adminUsername]);
+  if(found.rowCount && found.rows[0].role!=="admin"){
+   throw new Error("Le nom ADMIN_USERNAME est déjà utilisé par un compte non administrateur. Choisis un identifiant réservé.");
+  }
+  const passwordHash=await bcrypt.hash(adminPassword,12);
+  let adminId;
+  if(found.rowCount){
+   adminId=found.rows[0].id;
+   await pool.query("UPDATE users SET password_hash=$1,status='active' WHERE id=$2",[passwordHash,adminId]);
+  }else{
+   const created=await pool.query("INSERT INTO users(username,password_hash,role) VALUES($1,$2,'admin') RETURNING id",[adminUsername,passwordHash]);
+   adminId=created.rows[0].id;
+  }
+  await pool.query("INSERT INTO collections(user_id) VALUES($1) ON CONFLICT(user_id) DO NOTHING",[adminId]);
+ }else{
+  console.warn("Compte admin non configuré : définir ADMIN_USERNAME et ADMIN_PASSWORD dans les variables privées Render.");
+ }
 }
 function hashToken(token){return crypto.createHash("sha256").update(token).digest("hex")}
 async function auth(req,res,next){
  try{
-  const token=(req.headers.authorization||"").replace(/^Bearer\s+/i,"");
+  const token=(req.headers.authorization||"").replace(/^Bearer\\s+/i,"");
   if(!token) return res.status(401).json({error:"Connexion requise."});
-  const result=await pool.query("SELECT u.id,u.username FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>NOW()",[hashToken(token)]);
+  const result=await pool.query("SELECT u.id,u.username,u.role,u.status,u.collection_frozen FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>NOW()",[hashToken(token)]);
   if(!result.rowCount) return res.status(401).json({error:"Session expirée. Reconnecte-toi."});
+  if(result.rows[0].status!=="active") return res.status(403).json({error:"Ce compte est suspendu."});
   req.user=result.rows[0];req.token=token;next();
  }catch(e){next(e)}
+}
+function adminOnly(req,res,next){
+ if(req.user?.role!=="admin") return res.status(403).json({error:"Accès administrateur réservé."});
+ next();
 }
 app.get("/api/health",async(req,res)=>{try{if(!dbUrl)return res.status(503).json({ok:false,database:false});await pool.query("SELECT 1");res.json({ok:true,database:true});}catch(e){res.status(503).json({ok:false,database:false});}});
 app.post("/api/register",authLimit,async(req,res,next)=>{
@@ -67,25 +99,23 @@ app.post("/api/register",authLimit,async(req,res,next)=>{
   let created;
   try{
    await client.query("BEGIN");
-   created=await client.query("INSERT INTO users(username,password_hash) VALUES($1,$2) RETURNING id,username",[username,passwordHash]);
+   created=await client.query("INSERT INTO users(username,password_hash) VALUES($1,$2) RETURNING id,username,role",[username,passwordHash]);
    await client.query("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES($1,$2,NOW()+INTERVAL '30 days')",[hashToken(token),created.rows[0].id]);
    await client.query("INSERT INTO collections(user_id) VALUES($1)",[created.rows[0].id]);
    await client.query("COMMIT");
-  }catch(error){
-   await client.query("ROLLBACK");
-   throw error;
-  }finally{client.release();}
+  }catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
   res.status(201).json({token,user:created.rows[0]});
  }catch(e){if(e.code==="23505")return res.status(409).json({error:"Ce nom d’utilisateur est déjà pris."});next(e)}
 });
 app.post("/api/login",authLimit,async(req,res,next)=>{
  try{
   const username=String(req.body.username||"").trim();
-  const result=await pool.query("SELECT id,username,password_hash FROM users WHERE lower(username)=lower($1)",[username]);
+  const result=await pool.query("SELECT id,username,password_hash,role,status FROM users WHERE lower(username)=lower($1)",[username]);
   if(!result.rowCount || !(await bcrypt.compare(String(req.body.password||""),result.rows[0].password_hash))) return res.status(401).json({error:"Nom d’utilisateur ou mot de passe incorrect."});
+  if(result.rows[0].status!=="active") return res.status(403).json({error:"Ce compte est suspendu."});
   const token=crypto.randomBytes(32).toString("base64url");
   await pool.query("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES($1,$2,NOW()+INTERVAL '30 days')",[hashToken(token),result.rows[0].id]);
-  res.json({token,user:{id:result.rows[0].id,username:result.rows[0].username}});
+  res.json({token,user:{id:result.rows[0].id,username:result.rows[0].username,role:result.rows[0].role}});
  }catch(e){next(e)}
 });
 app.get("/api/me",auth,(req,res)=>res.json({user:req.user}));
@@ -94,6 +124,7 @@ app.get("/api/collection",auth,async(req,res,next)=>{
 });
 app.put("/api/collection",auth,async(req,res,next)=>{
  try{
+  if(req.user.collection_frozen) return res.status(403).json({error:"Les modifications de cette collection sont temporairement bloquées."});
   const validation=validateCollectionPayload(req.body);
   if(!validation.ok) return res.status(400).json({error:validation.error});
   await pool.query("INSERT INTO collections(user_id,owned_issues,issue_details,updated_at) VALUES($1,$2::jsonb,$3::jsonb,NOW()) ON CONFLICT(user_id) DO UPDATE SET owned_issues=EXCLUDED.owned_issues,issue_details=EXCLUDED.issue_details,updated_at=NOW()",[req.user.id,JSON.stringify(validation.owned),JSON.stringify(validation.details)]);
@@ -103,40 +134,80 @@ app.put("/api/collection",auth,async(req,res,next)=>{
 app.post("/api/logout",auth,async(req,res,next)=>{
  try{await pool.query("DELETE FROM sessions WHERE token_hash=$1",[hashToken(req.token)]);res.json({ok:true})}catch(e){next(e)}
 });
+
+// API privée de gestion des comptes.
+app.get("/api/admin/users",auth,adminOnly,async(req,res,next)=>{
+ try{
+  const result=await pool.query(`SELECT u.id,u.username,u.created_at,u.status,u.collection_frozen,
+    COALESCE(jsonb_array_length(c.owned_issues),0)::int AS owned_count,
+    COALESCE((SELECT SUM(CASE WHEN jsonb_typeof(value)='object' THEN 1 ELSE 0 END) FROM jsonb_each(c.issue_details)),0)::int AS detail_count
+    FROM users u LEFT JOIN collections c ON c.user_id=u.id
+    WHERE u.role='user' ORDER BY u.created_at DESC`);
+  res.setHeader("Cache-Control","no-store");
+  res.json({users:result.rows});
+ }catch(e){next(e)}
+});
+app.get("/api/admin/users/:id",auth,adminOnly,async(req,res,next)=>{
+ try{
+  const result=await pool.query(`SELECT u.id,u.username,u.created_at,u.status,u.collection_frozen,
+    COALESCE(c.owned_issues,'[]'::jsonb) AS owned_issues,
+    COALESCE(c.issue_details,'{}'::jsonb) AS issue_details,
+    c.updated_at AS collection_updated_at
+    FROM users u LEFT JOIN collections c ON c.user_id=u.id
+    WHERE u.id=$1 AND u.role='user'`,[req.params.id]);
+  if(!result.rowCount)return res.status(404).json({error:"Compte introuvable."});
+  res.setHeader("Cache-Control","no-store");
+  res.json({user:result.rows[0]});
+ }catch(e){next(e)}
+});
+app.patch("/api/admin/users/:id",auth,adminOnly,async(req,res,next)=>{
+ try{
+  const updates=[],values=[];
+  if(req.body.status!==undefined){
+   if(!["active","suspended"].includes(req.body.status))return res.status(400).json({error:"Statut invalide."});
+   values.push(req.body.status);updates.push("status=$"+values.length);
+  }
+  if(req.body.collection_frozen!==undefined){
+   if(typeof req.body.collection_frozen!=="boolean")return res.status(400).json({error:"Valeur de gel invalide."});
+   values.push(req.body.collection_frozen);updates.push("collection_frozen=$"+values.length);
+  }
+  if(!updates.length)return res.status(400).json({error:"Aucune modification demandée."});
+  values.push(req.params.id);
+  const changed=await pool.query("UPDATE users SET "+updates.join(",")+" WHERE id=$"+values.length+" AND role='user' RETURNING id,username,status,collection_frozen",values);
+  if(!changed.rowCount)return res.status(404).json({error:"Compte introuvable."});
+  if(req.body.status==="suspended")await pool.query("DELETE FROM sessions WHERE user_id=$1",[req.params.id]);
+  res.json({user:changed.rows[0]});
+ }catch(e){next(e)}
+});
+app.delete("/api/admin/users/:id",auth,adminOnly,async(req,res,next)=>{
+ try{
+  const removed=await pool.query("DELETE FROM users WHERE id=$1 AND role='user' RETURNING id",[req.params.id]);
+  if(!removed.rowCount)return res.status(404).json({error:"Compte introuvable."});
+  res.json({ok:true});
+ }catch(e){next(e)}
+});
+
 // Endpoint de sauvegarde : réservé au workflow GitHub Actions via OIDC, sans ouverture PostgreSQL externe.
 let githubJwks;
 app.get("/internal/backup", async (req,res,next) => {
  try {
-  const bearer=(req.headers.authorization||"").match(/^Bearer\s+(.+)$/i);
+  const bearer=(req.headers.authorization||"").match(/^Bearer\\s+(.+)$/i);
   if(!bearer) return res.sendStatus(401);
   const {createRemoteJWKSet,jwtVerify}=await import("jose");
   githubJwks ||= createRemoteJWKSet(new URL("https://token.actions.githubusercontent.com/.well-known/jwks"));
-  const {payload}=await jwtVerify(bearer[1],githubJwks,{
-   issuer:"https://token.actions.githubusercontent.com",
-   audience:"petit-vingtieme-backup"
-  });
+  const {payload}=await jwtVerify(bearer[1],githubJwks,{issuer:"https://token.actions.githubusercontent.com",audience:"petit-vingtieme-backup"});
   const expectedWorkflow="VGrobotsroblox/petit-vingtieme-collection/.github/workflows/dropbox-backup.yml@refs/heads/main";
-  if(payload.repository!=="VGrobotsroblox/petit-vingtieme-collection" ||
-     payload.ref!=="refs/heads/main" ||
-     payload.workflow_ref!==expectedWorkflow) return res.sendStatus(403);
+  if(payload.repository!=="VGrobotsroblox/petit-vingtieme-collection" || payload.ref!=="refs/heads/main" || payload.workflow_ref!==expectedWorkflow) return res.sendStatus(403);
   const client=await pool.connect();
   let snapshot;
   try {
    await client.query("BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY");
-   const users=await client.query("SELECT id,username,password_hash,created_at FROM users ORDER BY id");
+   const users=await client.query("SELECT id,username,password_hash,role,status,collection_frozen,created_at FROM users ORDER BY id");
    const sessions=await client.query("SELECT token_hash,user_id,expires_at FROM sessions ORDER BY user_id");
    const collections=await client.query("SELECT user_id,owned_issues,issue_details,updated_at FROM collections ORDER BY user_id");
-   snapshot={
-    format:"petit-vingtieme-postgres-json-v1",
-    created_at:new Date().toISOString(),
-    source:"petit-vingtieme-comptes",
-    tables:{users:users.rows,sessions:sessions.rows,collections:collections.rows}
-   };
+   snapshot={format:"petit-vingtieme-postgres-json-v1",created_at:new Date().toISOString(),source:"petit-vingtieme-comptes",tables:{users:users.rows,sessions:sessions.rows,collections:collections.rows}};
    await client.query("COMMIT");
-  } catch(error) {
-   await client.query("ROLLBACK");
-   throw error;
-  } finally { client.release(); }
+  } catch(error) {await client.query("ROLLBACK");throw error;} finally {client.release();}
   res.setHeader("Cache-Control","no-store, private");
   res.setHeader("Content-Disposition",'attachment; filename="petit-vingtieme-database-backup.json"');
   res.json(snapshot);
