@@ -45,18 +45,22 @@ def main():
                   username VARCHAR(24) UNIQUE NOT NULL,
                   password_hash TEXT NOT NULL,
                   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-                );
+                )
+            """)
+            cur.execute("""
                 CREATE TABLE IF NOT EXISTS sessions(
                   token_hash TEXT PRIMARY KEY,
                   user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                   expires_at TIMESTAMPTZ NOT NULL
-                );
+                )
+            """)
+            cur.execute("""
                 CREATE TABLE IF NOT EXISTS collections(
                   user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
                   owned_issues JSONB NOT NULL DEFAULT '[]'::jsonb,
                   issue_details JSONB NOT NULL DEFAULT '{}'::jsonb,
                   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-                );
+                )
             """)
             cur.execute("SELECT (SELECT count(*) FROM users), (SELECT count(*) FROM sessions), (SELECT count(*) FROM collections)")
             if any(cur.fetchone()):
