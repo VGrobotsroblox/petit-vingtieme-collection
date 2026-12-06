@@ -65,14 +65,30 @@ $("collectionTable").innerHTML=rows.length?'<table><thead><tr><th>Numéro</th><t
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginButton").disabled=true;$("loginMessage").textContent="Connexion…";try{const data=await api("/api/admin/login",{method:"POST",body:JSON.stringify({code:$("adminCode").value})});token=data.token;sessionStorage.setItem("pv-admin-token",token);$("adminCode").value="";show("dashboard");await loadUsers();}catch(e){$("loginMessage").textContent=e.message;$("adminCode").value="";}finally{$("loginButton").disabled=false;}});
 
 let backupTab="database";
-let nextDropboxCheck=Date.now()+60000;
+function getNextBackupTime(){
+ const now=new Date();
+ const next=new Date(now);
+ next.setUTCMilliseconds(0);
+ next.setUTCSeconds(0);
+ if(backupTab==="database"){
+  const minute=now.getUTCMinutes();
+  next.setUTCMinutes(minute<30?30:0);
+  if(minute>=30)next.setUTCHours(now.getUTCHours()+1);
+ }else{
+  next.setUTCMinutes(0);
+  next.setUTCSeconds(0);
+  const nextHour=(Math.floor(now.getUTCHours()/3)+1)*3;
+  next.setUTCHours(nextHour);
+ }
+ return next;
+}
 function updateBackupCountdown(){
- let left=Math.max(0,nextDropboxCheck-Date.now());
- const minutes=Math.floor(left/60000);
+ const left=Math.max(0,getNextBackupTime().getTime()-Date.now());
+ const hours=Math.floor(left/3600000);
+ const minutes=Math.floor((left%3600000)/60000);
  const seconds=Math.floor((left%60000)/1000);
- $("backupCountdown").textContent=[minutes,seconds].map(v=>String(v).padStart(2,"0")).join(":");
- $("backupCountdownLabel").textContent="Prochaine vérification des fichiers dans Dropbox";
- if(left===0)nextDropboxCheck=Date.now()+60000;
+ $("backupCountdown").textContent=[hours,minutes,seconds].map(v=>String(v).padStart(2,"0")).join(":");
+ $("backupCountdownLabel").textContent=backupTab==="database"?"Prochaine sauvegarde de la base (toutes les 30 min)":"Prochaine sauvegarde des images et du programme (toutes les 3 h)";
 }
 function renderActualBackupStatus(backups){
  const type=backupTab==="database"?"Base de données":"Site";
