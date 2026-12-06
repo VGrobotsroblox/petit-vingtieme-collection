@@ -33,7 +33,7 @@ button{border:0;border-radius:7px;padding:11px 14px;background:var(--gold);color
 </section>
 <section id="dashboard" class="hidden">
  <div class="toolbar"><div><div class="section-title">Administration</div><div class="muted">Gère les comptes et les sauvegardes.</div></div><div class="top-actions"><button id="usersTab" class="secondary">Comptes</button><button id="backupsTab" class="secondary">Sauvegardes</button><button id="refresh" class="secondary">Actualiser</button></div></div>
- <section id="usersSection"><div id="users" class="user-list panel"><div class="empty">Chargement…</div></div><div id="dashboardMessage" class="message"></div></section><section id="backupsSection" class="hidden"><div class="toolbar"><div><div class="section-title">Sauvegardes Dropbox</div><div class="muted">Fichiers présents dans le dossier de sauvegarde de l’application.</div></div><button id="refreshBackups" class="secondary">Actualiser</button></div><div class="backup-next" role="status" aria-live="polite"><div class="backup-next-label">Prochaine sauvegarde automatique</div><div id="backupCountdown" class="backup-countdown">--:--:--</div><div class="backup-next-note">Programmée toutes les 30 minutes. GitHub Actions peut parfois démarrer avec un léger retard.</div></div><div id="backups" class="panel"><div class="empty">Chargement…</div></div><div id="backupMessage" class="message"></div></section>
+ <section id="usersSection"><div id="users" class="user-list panel"><div class="empty">Chargement…</div></div><div id="dashboardMessage" class="message"></div></section><section id="backupsSection" class="hidden"><div class="toolbar"><div><div class="section-title">Sauvegardes Dropbox</div><div class="muted">Fichiers présents dans le dossier de sauvegarde de l’application.</div></div><button id="refreshBackups" class="secondary">Actualiser</button></div><div class="backup-next" role="status" aria-live="polite"><div class="backup-next-label">Prochaine sauvegarde automatique</div><div id="backupCountdown" class="backup-countdown">--:--:--</div><div class="backup-next-note">Base de données : toutes les 30 minutes. Code et images : toutes les 3 heures. GitHub Actions peut démarrer avec un léger retard.</div></div><div class="top-actions" style="margin:0 0 14px"><button id="databaseBackupsTab">Comptes et collections</button><button id="siteBackupsTab" class="secondary">Code et images</button></div><div id="backups" class="panel"><div class="empty">Chargement…</div></div><div id="backupMessage" class="message"></div></section>
 </section>
 <section id="detail" class="hidden">
  <button id="back" class="secondary back">← Retour aux comptes</button>
@@ -74,12 +74,17 @@ function updateBackupCountdown(){
  $("backupCountdown").textContent=[hours,minutes,seconds].map(v=>String(v).padStart(2,"0")).join(":");
 }
 updateBackupCountdown();setInterval(updateBackupCountdown,1000);
+let backupTab="database";
+function setBackupTab(tab){backupTab=tab;$("databaseBackupsTab").classList.toggle("secondary",tab!=="database");$("siteBackupsTab").classList.toggle("secondary",tab!=="site");loadBackups();}
+$("databaseBackupsTab").onclick=()=>setBackupTab("database");
+$("siteBackupsTab").onclick=()=>setBackupTab("site");
 async function loadBackups(){
  $("backups").innerHTML='<div class="empty">Chargement des sauvegardes…</div>';
  try{
   const data=await api("/api/admin/backups");
-  if(!data.backups.length){$("backups").innerHTML='<div class="empty">Aucune sauvegarde trouvée dans le dossier Dropbox.</div>';return;}
-  const sorted=data.backups.slice().sort((a,b)=>String(b.modified||"").localeCompare(String(a.modified||"")));
+  const selected=data.backups.filter(x=>backupTab==="database"?x.type==="Base de données":x.type==="Site");
+  if(!selected.length){$("backups").innerHTML='<div class="empty">Aucune sauvegarde dans cet onglet pour le moment.</div>';return;}
+  const sorted=selected.slice().sort((a,b)=>String(b.modified||"").localeCompare(String(a.modified||"")));
   const byDay=new Map();
   for(const item of sorted){
    const date=item.modified?new Date(item.modified):null;
