@@ -1,9 +1,6 @@
 name: Sauvegardes automatiques vers Dropbox
 
 on:
-  push:
-    branches:
-      - main
   schedule:
     # Sauvegarde toutes les 30 minutes, toute la journée (UTC).
     - cron: "*/30 * * * *"
@@ -87,16 +84,16 @@ jobs:
           STAMP: ${{ steps.prepare.outputs.stamp }}
         run: python scripts/backup_dropbox.py database "$RUNNER_TEMP/pv-backup/database-$STAMP.json"
 
-      - name: Sauvegarder le code et les images chaque dimanche ou au lancement manuel
+      - name: Sauvegarder le code et les images toutes les 3 heures ou au lancement manuel
         if: steps.time.outputs.run_backup == 'true' && steps.config.outputs.configured == 'true'
         env:
           DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
           DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
           STAMP: ${{ steps.prepare.outputs.stamp }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || [ "$GITHUB_EVENT_NAME" = "push" ] || [ "$(date -u +%u)" = "7" ]; then
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] || { [ "$(date -u +%M)" = "00" ] && [ $((10#$(date -u +%H) % 3)) -eq 0 ]; }; then
             git archive --format=tar HEAD | gzip -1 > "$RUNNER_TEMP/pv-backup/site-$STAMP.tar.gz"
             python scripts/backup_dropbox.py site "$RUNNER_TEMP/pv-backup/site-$STAMP.tar.gz"
           else
-            echo "Copie du site prévue le dimanche."
+            echo "Copie du site prévue toutes les 3 heures (UTC)."
           fi
