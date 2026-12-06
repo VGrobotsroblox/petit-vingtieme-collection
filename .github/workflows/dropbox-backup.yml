@@ -7,9 +7,9 @@ on:
       - ".github/workflows/dropbox-backup.yml"
   schedule:
     # Base de données toutes les 30 minutes (UTC).
-    - cron: "*/30 * * * *"
+    - cron: "29,59 * * * *"
     # Code et images toutes les 3 heures (UTC), avec un déclencheur dédié.
-    - cron: "0 */3 * * *"
+    - cron: "59 2-23/3 * * *"
   workflow_dispatch:
 
 permissions:
@@ -91,7 +91,7 @@ jobs:
         run: python scripts/backup_dropbox.py database "$RUNNER_TEMP/pv-backup/database-$STAMP.json"
 
       - name: Sauvegarder le code et les images toutes les 3 heures ou au lancement manuel
-        if: steps.time.outputs.run_backup == 'true' && steps.config.outputs.configured == 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '0 */3 * * *')
+        if: steps.time.outputs.run_backup == 'true' && steps.config.outputs.configured == 'true' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '59 2-23/3 * * *')
         env:
           DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
           DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
