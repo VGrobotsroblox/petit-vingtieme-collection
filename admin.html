@@ -197,7 +197,7 @@ async function loadBackups(){
  }catch(e){$("backups").innerHTML='<div class="empty">'+esc(e.message)+'</div>';$("backupActualStatus").innerHTML='<span class="backup-state wait">VÉRIFICATION IMPOSSIBLE</span> '+esc(e.message);}
  finally{backupsLoading=false;}
 }
-setInterval(()=>{if(!$("dashboard").classList.contains("hidden")&&!$("backupsSection").classList.contains("hidden"))loadBackups();},60000);
+setInterval(()=>{if(!$("dashboard").classList.contains("hidden")&&!$("securitySection").classList.contains("hidden"))loadBackups();},60000);
 async function loadSuggestions(){
  $("suggestions").innerHTML='<div class="empty">Chargement des suggestions…</div>';
  try{
