@@ -74,6 +74,22 @@ tbody tr:hover{background:rgba(208,170,104,.055)}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 
+
+/* Navigation claire et cohérente */
+#dashboard>.toolbar{align-items:flex-start;gap:18px}
+#dashboard>.toolbar>div:first-child{padding-top:5px}
+#dashboard>.toolbar .top-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:760px}
+#dashboard>.toolbar .top-actions button{min-height:42px}
+#dashboard>.toolbar .top-actions button.secondary{background:#24272d;color:#e8e5df;border:1px solid #3b4048}
+#dashboard>.toolbar .top-actions button:not(.secondary){box-shadow:0 5px 16px rgba(189,81,71,.18)}
+#communicationSection>.toolbar,#securitySection>.toolbar{align-items:center}
+#communicationSection .section-title,#securitySection .section-title{margin-bottom:5px}
+.backup-tabs button{min-height:42px}
+@media(max-width:600px){
+ #dashboard>.toolbar .top-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #dashboard>.toolbar .top-actions button{width:100%;min-height:44px}
+}
+
 </style>
 </head>
 <body>
@@ -87,15 +103,15 @@ tbody tr:hover{background:rgba(208,170,104,.055)}
  </form>
 </section>
 <section id="dashboard" class="hidden">
- <div class="toolbar"><div><div class="section-title">Administration</div><div class="muted">Gère les comptes et les sauvegardes.</div></div><div class="top-actions"><button id="accountsTab">Comptes</button><button id="statsTab" class="secondary">Statistiques</button><button id="collectionsTab" class="secondary">Collections</button><button id="securityTab" class="secondary">Sécurité</button><button id="communicationTab" class="secondary">Communication</button><button id="personalizationTab" class="secondary">Personnalisation</button><button id="refresh" class="secondary">Actualiser</button></div></div>
+ <div class="toolbar"><div><div class="section-title">Administration</div><div class="muted">Gère les comptes, les collections, les idées des visiteurs et les sauvegardes.</div></div><div class="top-actions"><button id="accountsTab">Comptes</button><button id="statsTab" class="secondary">Statistiques</button><button id="collectionsTab" class="secondary">Collections</button><button id="securityTab" class="secondary">Sauvegardes</button><button id="communicationTab" class="secondary">Idées</button><button id="personalizationTab" class="secondary">Personnalisation</button><button id="refresh" class="secondary">Actualiser les comptes</button></div></div>
  <section id="communicationSection" class="hidden">
- <div class="toolbar"><div><div class="section-title">Suggestions des visiteurs</div><div class="muted">Idées envoyées depuis le site. Tes commentaires seront visibles uniquement par toi dans ce panneau.</div></div><button id="refreshSuggestions" class="secondary">Actualiser</button></div>
+ <div class="toolbar"><div><div class="section-title">Idées des visiteurs</div><div class="muted">Retrouve les propositions envoyées depuis le site, puis accepte-les, refuse-les ou réponds-y. Tes commentaires restent privés.</div></div><button id="refreshSuggestions" class="secondary">Actualiser</button></div>
  <div id="suggestions" class="user-list panel"><div class="empty">Chargement…</div></div>
  <div id="suggestionsMessage" class="message"></div>
 </section>
 <section id="usersSection"><div class="toolbar"><div><div class="section-title">Gestion des comptes</div><div class="muted">Consulte les profils et leurs collections.</div></div></div><div id="users" class="user-list panel"><div class="empty">Chargement…</div></div><div id="dashboardMessage" class="message"></div></section>
 <section id="statsSection" class="hidden"><div class="section-title">Statistiques générales</div><p class="muted">Indicateurs calculés à partir des comptes actuellement enregistrés.</p><div id="adminStats" class="stats panel"><div class="empty">Chargement…</div></div></section>
-<section id="collectionsSection" class="hidden"><div class="section-title">Suivi des collections</div><p class="muted">Progression des collections des membres, sur les 599 numéros.</p><div id="collectionOverview" class="panel"><div class="empty">Chargement…</div></div></section><section id="securitySection" class="hidden"><div class="toolbar"><div><div class="section-title">Sauvegardes Dropbox</div><div class="muted">Fichiers présents dans le dossier de sauvegarde de l’application.</div></div><button id="refreshBackups" class="secondary">Actualiser</button></div><div class="backup-next" role="status" aria-live="polite"><div id="backupCountdownLabel" class="backup-next-label">Prochaine sauvegarde des comptes et collections</div><div id="backupCountdown" class="backup-countdown">--:--:--</div><div class="backup-next-note">Horaires GitHub Actions en UTC : comptes et collections à :29 et :59 de chaque heure ; code et images à 02:59, 05:59, 08:59, 11:59, 14:59, 17:59, 20:59 et 23:59. GitHub peut démarrer un peu après l’horaire prévu. Le zéro signifie que l’exécution est attendue, pas qu’elle est terminée.</div></div><div id="backupActualStatus" class="backup-actual" role="status" aria-live="polite">Vérification de la dernière sauvegarde réelle dans Dropbox…</div><div class="top-actions" style="margin:0 0 14px"><button id="databaseBackupsTab">Comptes et collections</button><button id="siteBackupsTab" class="secondary">Code et images</button></div><div id="backups" class="panel"><div class="empty">Chargement…</div></div><div id="backupMessage" class="message"></div></section>
+<section id="collectionsSection" class="hidden"><div class="section-title">Suivi des collections</div><p class="muted">Progression des collections des membres, sur les 599 numéros.</p><div id="collectionOverview" class="panel"><div class="empty">Chargement…</div></div></section><section id="securitySection" class="hidden"><div class="toolbar"><div><div class="section-title">Sauvegardes</div><div class="muted">Consulte les copies de la base de données, des comptes, des collections, du code et des images. Tu peux aussi vérifier leur date et gérer leur restauration.</div></div><button id="refreshBackups" class="secondary">Actualiser</button></div><div class="backup-next" role="status" aria-live="polite"><div id="backupCountdownLabel" class="backup-next-label">Prochaine sauvegarde des comptes et collections</div><div id="backupCountdown" class="backup-countdown">--:--:--</div><div class="backup-next-note">Horaires GitHub Actions en UTC : comptes et collections à :29 et :59 de chaque heure ; code et images à 02:59, 05:59, 08:59, 11:59, 14:59, 17:59, 20:59 et 23:59. GitHub peut démarrer un peu après l’horaire prévu. Le zéro signifie que l’exécution est attendue, pas qu’elle est terminée.</div></div><div id="backupActualStatus" class="backup-actual" role="status" aria-live="polite">Vérification de la dernière sauvegarde réelle dans Dropbox…</div><div class="top-actions backup-tabs" style="margin:0 0 14px"><button id="databaseBackupsTab">Comptes et collections</button><button id="siteBackupsTab" class="secondary">Code et images</button></div><div id="backups" class="panel"><div class="empty">Chargement…</div></div><div id="backupMessage" class="message"></div></section>
 </section>
 <section id="personalizationSection" class="hidden"><div class="section-title">Personnalisation du panneau</div><p class="muted">Teste une couleur d’accentuation pour l’interface administrateur. Ce réglage est uniquement visuel et temporaire.</p><div class="panel"><div class="field"><label for="adminAccent">Couleur d’accentuation</label><select id="adminAccent" style="width:100%;padding:12px;border-radius:7px;background:#111;color:#fff;border:1px solid #555"><option value="red">Rouge et or (actuel)</option><option value="blue">Bleu et argent</option><option value="green">Vert et crème</option></select></div><div class="top-actions"><button id="applyAccent">Appliquer l’aperçu</button><button id="resetAccent" class="secondary">Réinitialiser</button></div><div id="accentMessage" class="message">L’aperçu ne modifie pas les données du site.</div></div></section>
 <section id="detail" class="hidden">
