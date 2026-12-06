@@ -244,7 +244,7 @@ app.get("/api/admin/backups",auth,adminOnly,async(req,res,next)=>{
  try{
   const result=await dropboxApi("files/list_folder",{path:"/PetitVingtiemeBackups",recursive:true,include_deleted:false,include_non_downloadable_files:false});
   const entries=[...(result.entries||[])].filter(x=>x[".tag"]==="file"||x.size!==undefined).map(x=>({
-   id:x.id||null,name:x.name,path:x.path_display||x.path_lower,type:/^database-/i.test(x.name)?"Base de données":/^site-/i.test(x.name)?"Site":"Autre",
+   id:x.id||null,name:x.name,path:x.path_display||x.path_lower,type:/^(?:database-|pre-restore-)/i.test(x.name)?"Base de données":/^site-/i.test(x.name)?"Site":"Autre",
    size:Number(x.size||0),modified:x.server_modified||x.client_modified||null
   }));
   res.setHeader("Cache-Control","no-store");res.json({backups:entries,restoreAvailable:Boolean(process.env.PV_RESTORE_DATABASE_URL),productionRestoreAvailable:Boolean(dbUrl&&process.env.DROPBOX_APP_KEY&&process.env.DROPBOX_REFRESH_TOKEN)});
@@ -255,7 +255,7 @@ app.post("/api/admin/backups/restore",auth,adminOnly,async(req,res,next)=>{
  let restorePool;
  try{
   const path=String(req.body.path||"");
-  if(!/^\/PetitVingtiemeBackups\/database\/database-[0-9_-]+\.json$/i.test(path))return res.status(400).json({error:"Seules les sauvegardes de base de données peuvent être restaurées."});
+  if(!/^\/PetitVingtiemeBackups\/database\/(?:database-|pre-restore-)[A-Za-z0-9_-]+\.json$/i.test(path))return res.status(400).json({error:"Seules les sauvegardes de base de données peuvent être restaurées."});
   const restoreUrl=process.env.PV_RESTORE_DATABASE_URL||"";
   if(!restoreUrl)return res.status(503).json({error:"La base de test n'est pas encore reliée au système de restauration."});
   restorePool=new Pool({connectionString:restoreUrl,ssl:restoreUrl.includes("render.com")?{rejectUnauthorized:false}:undefined});
@@ -292,7 +292,7 @@ app.post("/api/admin/backups/restore-production",auth,adminOnly,async(req,res,ne
  const client=await pool.connect();
  try{
   const path=String(req.body.path||"");
-  if(!/^\/PetitVingtiemeBackups\/database\/database-[0-9_-]+\.json$/i.test(path))return res.status(400).json({error:"Seules les sauvegardes de base de données peuvent être restaurées."});
+  if(!/^\/PetitVingtiemeBackups\/database\/(?:database-|pre-restore-)[A-Za-z0-9_-]+\.json$/i.test(path))return res.status(400).json({error:"Seules les sauvegardes de base de données peuvent être restaurées."});
   if(req.body.confirmation!=="RESTAURER LE SITE")return res.status(400).json({error:"Confirmation de restauration manquante."});
   if(!dbUrl||!process.env.DROPBOX_APP_KEY||!process.env.DROPBOX_REFRESH_TOKEN)return res.status(503).json({error:"La base de production ou Dropbox n'est pas configuré sur l'API Render."});
 
@@ -340,7 +340,7 @@ app.delete("/api/admin/backups",auth,adminOnly,async(req,res,next)=>{
   if(!/^\/PetitVingtiemeBackups\/(database|site)\/[A-Za-z0-9._-]+\.(?:json|tar\.gz)$/i.test(path))return res.status(400).json({error:"Chemin de sauvegarde refusé."});
   if(/^\/PetitVingtiemeBackups\/database\//i.test(path)){
    const listing=await dropboxApi("files/list_folder",{path:"/PetitVingtiemeBackups/database",recursive:false,include_deleted:false});
-   const databaseFiles=(listing.entries||[]).filter(x=>x[".tag"]==="file"&&/^database-[0-9_-]+\.json$/i.test(x.name));
+   const databaseFiles=(listing.entries||[]).filter(x=>x[".tag"]==="file"&&/^(?:database-|pre-restore-)[A-Za-z0-9_-]+\.json$/i.test(x.name));
    if(databaseFiles.length<=1)return res.status(409).json({error:"Impossible de supprimer la dernière sauvegarde de la base de données."});
   }
   await dropboxApi("files/delete_v2",{path});
