@@ -1230,4 +1230,58 @@ if(accountToken){accountRequest("/api/me").then(async data=>{updateAccountStatus
 
 /* Verrouillage manuel de la page : le cadenas reste toujours accessible */
 (()=>{const button=document.getElementById("pageLockToggle");if(!button)return;let locked=false;function setLocked(value){locked=value;document.body.classList.toggle("page-locked",locked);button.textContent=locked?"🔒":"🔓";button.setAttribute("aria-pressed",String(locked));button.setAttribute("aria-label",locked?"Déverrouiller la page":"Verrouiller la page");button.title=locked?"Déverrouiller la page":"Verrouiller la page";}button.addEventListener("click",()=>setLocked(!locked));setLocked(false);})();
-</script></body></html>
+</script>
+<style>
+#ideaLauncher{position:fixed;right:18px;bottom:18px;z-index:9000;border:1px solid #c49b52;background:#17251f;color:#fff;padding:12px 16px;border-radius:28px;box-shadow:0 6px 20px #0003;font:600 13px Arial;cursor:pointer}
+#ideaModal{position:fixed;inset:0;z-index:10001;background:#17251fbb;display:flex;align-items:center;justify-content:center;padding:18px}
+#ideaModal[hidden]{display:none}
+#ideaPanel{width:min(480px,100%);background:#fffdf6;color:#17251f;border:1px solid #c49b52;border-radius:14px;padding:22px;box-shadow:0 20px 60px #0005;font-family:Arial,sans-serif}
+#ideaPanel h2{font:500 25px Georgia,serif;margin:0 0 8px}
+#ideaPanel p{font-size:13px;line-height:1.5;color:#59645b}
+#ideaPanel textarea,#ideaPanel input{width:100%;padding:11px;border:1px solid #c9bea9;border-radius:7px;background:white;font:14px Arial;margin:6px 0 12px}
+#ideaPanel textarea{resize:vertical;min-height:120px}
+#ideaPanel button{border:0;border-radius:6px;padding:11px 15px;background:#17251f;color:white;font-weight:700;cursor:pointer}
+#ideaPanel button:disabled{opacity:.55}
+#ideaClose{float:right;background:#e8e1d2!important;color:#17251f!important}
+#ideaMessage{font-size:13px;line-height:1.5;margin-top:10px}
+@media(max-width:600px){#ideaLauncher{right:12px;bottom:12px;padding:11px 13px}}
+</style>
+<button id="ideaLauncher" type="button" aria-haspopup="dialog">💡 Proposer une idée</button>
+<div id="ideaModal" hidden>
+ <section id="ideaPanel" role="dialog" aria-modal="true" aria-labelledby="ideaTitle">
+  <button id="ideaClose" type="button" aria-label="Fermer">✕</button>
+  <h2 id="ideaTitle">Une idée pour améliorer le site ?</h2>
+  <p>Ta suggestion sera envoyée à l’administrateur. Merci de ne pas inclure d’informations personnelles.</p>
+  <form id="ideaForm">
+   <label for="ideaName">Ton nom (facultatif)</label>
+   <input id="ideaName" maxlength="80" autocomplete="nickname" placeholder="Nom ou pseudo">
+   <label for="ideaText">Ton idée</label>
+   <textarea id="ideaText" minlength="5" maxlength="1500" required placeholder="Décris ton idée…"></textarea>
+   <button id="ideaSend" type="submit">Envoyer mon idée</button>
+   <div id="ideaMessage" role="status" aria-live="polite"></div>
+  </form>
+ </section>
+</div>
+<script>
+(()=>{
+ const $=id=>document.getElementById(id);
+ const modal=$("ideaModal"),form=$("ideaForm"),message=$("ideaMessage"),send=$("ideaSend");
+ $("ideaLauncher").addEventListener("click",()=>{modal.hidden=false;$("ideaText").focus();});
+ $("ideaClose").addEventListener("click",()=>{modal.hidden=true;});
+ modal.addEventListener("click",e=>{if(e.target===modal)modal.hidden=true;});
+ form.addEventListener("submit",async e=>{
+  e.preventDefault();const idea=$("ideaText").value.trim();
+  if(idea.length<5){message.textContent="Écris une idée un peu plus détaillée.";return;}
+  send.disabled=true;message.textContent="Envoi en cours…";
+  try{
+   const response=await fetch(ACCOUNT_API+"/api/suggestions",{method:"POST",headers:{"Content-Type":"application/json",...(accountToken?{Authorization:"Bearer "+accountToken}:{})},body:JSON.stringify({message:idea,name:$("ideaName").value.trim()})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.error||"L’envoi n’a pas fonctionné. Réessaie.");
+   form.reset();message.textContent="Merci ! Ton idée a bien été envoyée à l’administration.";
+  }catch(err){message.textContent=err.message;}
+  finally{send.disabled=false;}
+ });
+ document.addEventListener("keydown",e=>{if(e.key==="Escape")modal.hidden=true;});
+})();
+</script>
+</body></html>
