@@ -130,6 +130,12 @@ async function loadBackups(){
  try{
   const data=await api("/api/admin/backups");
   renderActualBackupStatus(data.backups);
+  const expectedType=backupTab==="database"?"Base de données":"Site";
+  const newest=data.backups.filter(x=>x.type===expectedType&&x.modified).sort((a,b)=>new Date(b.modified)-new Date(a.modified))[0];
+  if(newest&&new Date(newest.modified).getTime()>=nextBackupTarget.getTime()){
+   nextBackupTarget=getNextBackupTime();
+   updateBackupCountdown();
+  }
   const selected=data.backups.filter(x=>backupTab==="database"?x.type==="Base de données":x.type==="Site");
   if(!selected.length){$("backups").innerHTML='<div class="empty">Aucune sauvegarde dans cet onglet pour le moment.</div>';return;}
   const sorted=selected.slice().sort((a,b)=>String(b.modified||"").localeCompare(String(a.modified||"")));
