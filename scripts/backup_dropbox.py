@@ -13,7 +13,7 @@ from dropbox.files import CommitInfo, FileMetadata, UploadSessionCursor, WriteMo
 
 CHUNK_SIZE = 8 * 1024 * 1024  # multiple de 4 MiB, compatible avec les sessions Dropbox
 ROOT = "/PetitVingtiemeBackups"
-RETENTION = {"database": 14, "site": 2}
+RETENTION = {"database": 144, "site": 2}
 
 
 def required_env(name: str) -> str:
