@@ -32,8 +32,13 @@ button{border:0;border-radius:7px;padding:11px 14px;background:var(--gold);color
  </form>
 </section>
 <section id="dashboard" class="hidden">
- <div class="toolbar"><div><div class="section-title">Administration</div><div class="muted">Gère les comptes et les sauvegardes.</div></div><div class="top-actions"><button id="usersTab" class="secondary">Comptes</button><button id="backupsTab" class="secondary">Sauvegardes</button><button id="refresh" class="secondary">Actualiser</button></div></div>
- <section id="usersSection"><div id="users" class="user-list panel"><div class="empty">Chargement…</div></div><div id="dashboardMessage" class="message"></div></section><section id="backupsSection" class="hidden"><div class="toolbar"><div><div class="section-title">Sauvegardes Dropbox</div><div class="muted">Fichiers présents dans le dossier de sauvegarde de l’application.</div></div><button id="refreshBackups" class="secondary">Actualiser</button></div><div class="backup-next" role="status" aria-live="polite"><div id="backupCountdownLabel" class="backup-next-label">Prochaine sauvegarde des comptes et collections</div><div id="backupCountdown" class="backup-countdown">--:--:--</div><div class="backup-next-note">Horaires GitHub Actions en UTC : comptes et collections à :29 et :59 de chaque heure ; code et images à 02:59, 05:59, 08:59, 11:59, 14:59, 17:59, 20:59 et 23:59. GitHub peut démarrer un peu après l’horaire prévu. Le zéro signifie que l’exécution est attendue, pas qu’elle est terminée.</div></div><div id="backupActualStatus" class="backup-actual" role="status" aria-live="polite">Vérification de la dernière sauvegarde réelle dans Dropbox…</div><div class="top-actions" style="margin:0 0 14px"><button id="databaseBackupsTab">Comptes et collections</button><button id="siteBackupsTab" class="secondary">Code et images</button></div><div id="backups" class="panel"><div class="empty">Chargement…</div></div><div id="backupMessage" class="message"></div></section>
+ <div class="toolbar"><div><div class="section-title">Administration</div><div class="muted">Gère les comptes et les sauvegardes.</div></div><div class="top-actions"><button id="usersTab" class="secondary">Comptes</button><button id="backupsTab" class="secondary">Sauvegardes</button><button id="suggestionsTab" class="secondary">Suggestions</button><button id="refresh" class="secondary">Actualiser</button></div></div>
+ <section id="suggestionsSection" class="hidden">
+ <div class="toolbar"><div><div class="section-title">Suggestions des visiteurs</div><div class="muted">Idées envoyées depuis le site. Tes commentaires seront visibles uniquement par toi dans ce panneau.</div></div><button id="refreshSuggestions" class="secondary">Actualiser</button></div>
+ <div id="suggestions" class="user-list panel"><div class="empty">Chargement…</div></div>
+ <div id="suggestionsMessage" class="message"></div>
+</section>
+<section id="usersSection"><div id="users" class="user-list panel"><div class="empty">Chargement…</div></div><div id="dashboardMessage" class="message"></div></section><section id="backupsSection" class="hidden"><div class="toolbar"><div><div class="section-title">Sauvegardes Dropbox</div><div class="muted">Fichiers présents dans le dossier de sauvegarde de l’application.</div></div><button id="refreshBackups" class="secondary">Actualiser</button></div><div class="backup-next" role="status" aria-live="polite"><div id="backupCountdownLabel" class="backup-next-label">Prochaine sauvegarde des comptes et collections</div><div id="backupCountdown" class="backup-countdown">--:--:--</div><div class="backup-next-note">Horaires GitHub Actions en UTC : comptes et collections à :29 et :59 de chaque heure ; code et images à 02:59, 05:59, 08:59, 11:59, 14:59, 17:59, 20:59 et 23:59. GitHub peut démarrer un peu après l’horaire prévu. Le zéro signifie que l’exécution est attendue, pas qu’elle est terminée.</div></div><div id="backupActualStatus" class="backup-actual" role="status" aria-live="polite">Vérification de la dernière sauvegarde réelle dans Dropbox…</div><div class="top-actions" style="margin:0 0 14px"><button id="databaseBackupsTab">Comptes et collections</button><button id="siteBackupsTab" class="secondary">Code et images</button></div><div id="backups" class="panel"><div class="empty">Chargement…</div></div><div id="backupMessage" class="message"></div></section>
 </section>
 <section id="detail" class="hidden">
  <button id="back" class="secondary back">← Retour aux comptes</button>
@@ -174,6 +179,26 @@ async function loadBackups(){
  finally{backupsLoading=false;}
 }
 setInterval(()=>{if(!$("dashboard").classList.contains("hidden")&&!$("backupsSection").classList.contains("hidden"))loadBackups();},60000);
+async function loadSuggestions(){
+ $("suggestions").innerHTML='<div class="empty">Chargement des suggestions…</div>';
+ try{
+  const data=await api("/api/admin/suggestions");
+  if(!data.suggestions.length){$("suggestions").innerHTML='<div class="empty">Aucune suggestion pour le moment.</div>';return;}
+  const labels={pending:"En attente",accepted:"Acceptée",rejected:"Refusée",in_progress:"En cours",done:"Terminée"};
+  $("suggestions").innerHTML=data.suggestions.map(x=>'<article class="user" data-suggestion="'+esc(x.id)+'" style="display:block"><div class="toolbar"><div><div class="user-name">Suggestion #'+esc(x.id)+'</div><div class="user-meta">'+esc(x.username||x.author_name||"Visiteur anonyme")+' · '+esc(new Date(x.created_at).toLocaleString("fr-FR"))+'</div></div><span class="pill">'+esc(labels[x.status]||x.status)+'</span></div><p style="white-space:pre-wrap;line-height:1.6">'+esc(x.message)+'</p><label>Décision</label><select data-status style="width:100%;padding:10px;margin:6px 0 12px;border:1px solid #bbb;border-radius:6px"><option value="pending" '+(x.status==="pending"?"selected":"")+'>En attente</option><option value="accepted" '+(x.status==="accepted"?"selected":"")+'>Acceptée</option><option value="rejected" '+(x.status==="rejected"?"selected":"")+'>Refusée</option><option value="in_progress" '+(x.status==="in_progress"?"selected":"")+'>En cours</option><option value="done" '+(x.status==="done"?"selected":"")+'>Terminée</option></select><label>Commentaire administrateur</label><textarea data-comment maxlength="1500" rows="3" style="width:100%;padding:10px;margin:6px 0 12px;border:1px solid #bbb;border-radius:6px;font:14px Arial">'+esc(x.admin_comment||"")+'</textarea><button data-save-suggestion>Enregistrer la réponse</button></article>').join("");
+ }catch(e){$("suggestions").innerHTML='<div class="empty">'+esc(e.message)+'</div>';if(e.status===401||e.status===403)logout();}
+}
+$("suggestions").addEventListener("click",async e=>{
+ const button=e.target.closest("[data-save-suggestion]");if(!button)return;
+ const card=button.closest("[data-suggestion]");button.disabled=true;
+ try{
+  await api("/api/admin/suggestions/"+encodeURIComponent(card.dataset.suggestion),{method:"PATCH",body:JSON.stringify({status:card.querySelector("[data-status]").value,admin_comment:card.querySelector("[data-comment]").value})});
+  $("suggestionsMessage").textContent="Réponse enregistrée.";
+  await loadSuggestions();
+ }catch(err){$("suggestionsMessage").textContent=err.message;button.disabled=false;}
+});
+$("suggestionsTab").onclick=()=>{["usersSection","backupsSection","suggestionsSection"].forEach(id=>$(id).classList.toggle("hidden",id!=="suggestionsSection"));loadSuggestions();};
+$("refreshSuggestions").onclick=loadSuggestions;
 $("usersTab").onclick=()=>{$("usersSection").classList.remove("hidden");$("backupsSection").classList.add("hidden");};
 $("backupsTab").onclick=()=>{$("usersSection").classList.add("hidden");$("backupsSection").classList.remove("hidden");loadBackups();};
 $("refreshBackups").onclick=loadBackups;
