@@ -71,6 +71,29 @@ async function init(){
   console.warn("Code administrateur non configuré : définir ADMIN_CODE (6 chiffres) dans les variables privées Render.");
  }
 }
+
+// Accès Dropbox réservé aux routes administrateur. Les identifiants restent dans les variables privées Render.
+let dropboxTokenCache=null;
+async function getDropboxAccessToken(){
+ const appKey=process.env.DROPBOX_APP_KEY||"",refreshToken=process.env.DROPBOX_REFRESH_TOKEN||"";
+ if(!appKey||!refreshToken) throw new Error("Dropbox n'est pas encore configuré sur l'API Render.");
+ if(dropboxTokenCache && dropboxTokenCache.expiresAt>Date.now()+60000) return dropboxTokenCache.token;
+ const credentials=Buffer.from(appKey+":"+(process.env.DROPBOX_APP_SECRET||"")).toString("base64");
+ const body=new URLSearchParams({grant_type:"refresh_token",refresh_token:refreshToken});
+ const response=await fetch("https://api.dropbox.com/oauth2/token",{method:"POST",headers:{Authorization:"Basic "+credentials,"Content-Type":"application/x-www-form-urlencoded"},body});
+ const data=await response.json();
+ if(!response.ok) throw new Error("Dropbox n'a pas accepté la connexion sécurisée.");
+ dropboxTokenCache={token:data.access_token,expiresAt:Date.now()+Number(data.expires_in||14400)*1000};
+ return data.access_token;
+}
+async function dropboxApi(endpoint,payload){
+ const token=await getDropboxAccessToken();
+ const response=await fetch("https://api.dropboxapi.com/2/"+endpoint,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(payload)});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok) throw new Error("Opération Dropbox impossible ("+response.status+").");
+ return data;
+}
+
 function hashToken(token){return crypto.createHash("sha256").update(token).digest("hex")}
 async function auth(req,res,next){
  try{
@@ -212,6 +235,28 @@ app.delete("/api/admin/users/:id",auth,adminOnly,async(req,res,next)=>{
  try{
   const removed=await pool.query("DELETE FROM users WHERE id=$1 AND role='user' RETURNING id",[req.params.id]);
   if(!removed.rowCount)return res.status(404).json({error:"Compte introuvable."});
+  res.json({ok:true});
+ }catch(e){next(e)}
+});
+
+
+// Gestion des sauvegardes Dropbox : accès limité au dossier de sauvegardes de l'application.
+app.get("/api/admin/backups",auth,adminOnly,async(req,res,next)=>{
+ try{
+  const result=await dropboxApi("files/list_folder",{path:"/PetitVingtiemeBackups",recursive:true,include_deleted:false,include_non_downloadable_files:false});
+  const entries=[...(result.entries||[])].filter(x=>x[".tag"]==="file"||x.size!==undefined).map(x=>({
+   id:x.id||null,name:x.name,path:x.path_display||x.path_lower,type:/^database-/i.test(x.name)?"Base de données":/^site-/i.test(x.name)?"Site":"Autre",
+   size:Number(x.size||0),modified:x.server_modified||x.client_modified||null
+  }));
+  res.setHeader("Cache-Control","no-store");res.json({backups:entries});
+ }catch(e){next(e)}
+});
+app.delete("/api/admin/backups",auth,adminOnly,async(req,res,next)=>{
+ try{
+  const path=String(req.body.path||"");
+  if(!path.startsWith("/petitvingtiemebackups/")&&!path.startsWith("/PetitVingtiemeBackups/"))return res.status(400).json({error:"Chemin de sauvegarde refusé."});
+  if(!/\.(json|tar\.gz)$/i.test(path))return res.status(400).json({error:"Seuls les fichiers de sauvegarde peuvent être supprimés."});
+  await dropboxApi("files/delete_v2",{path});
   res.json({ok:true});
  }catch(e){next(e)}
 });
