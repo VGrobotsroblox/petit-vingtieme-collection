@@ -78,9 +78,8 @@ async function getDropboxAccessToken(){
  const appKey=process.env.DROPBOX_APP_KEY||"",refreshToken=process.env.DROPBOX_REFRESH_TOKEN||"";
  if(!appKey||!refreshToken) throw new Error("Dropbox n'est pas encore configuré sur l'API Render.");
  if(dropboxTokenCache && dropboxTokenCache.expiresAt>Date.now()+60000) return dropboxTokenCache.token;
- const credentials=Buffer.from(appKey+":"+(process.env.DROPBOX_APP_SECRET||"")).toString("base64");
- const body=new URLSearchParams({grant_type:"refresh_token",refresh_token:refreshToken});
- const response=await fetch("https://api.dropbox.com/oauth2/token",{method:"POST",headers:{Authorization:"Basic "+credentials,"Content-Type":"application/x-www-form-urlencoded"},body});
+ const body=new URLSearchParams({grant_type:"refresh_token",refresh_token:refreshToken,client_id:appKey});
+ const response=await fetch("https://api.dropbox.com/oauth2/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body});
  const data=await response.json();
  if(!response.ok) throw new Error("Dropbox n'a pas accepté la connexion sécurisée.");
  dropboxTokenCache={token:data.access_token,expiresAt:Date.now()+Number(data.expires_in||14400)*1000};
@@ -251,6 +250,43 @@ app.get("/api/admin/backups",auth,adminOnly,async(req,res,next)=>{
   res.setHeader("Cache-Control","no-store");res.json({backups:entries});
  }catch(e){next(e)}
 });
+
+app.post("/api/admin/backups/restore",auth,adminOnly,async(req,res,next)=>{
+ let restorePool;
+ try{
+  const path=String(req.body.path||"");
+  if(!/^\/PetitVingtiemeBackups\/database\/database-[0-9_-]+\.json$/i.test(path))return res.status(400).json({error:"Seules les sauvegardes de base de données peuvent être restaurées."});
+  const restoreUrl=process.env.PV_RESTORE_DATABASE_URL||"";
+  if(!restoreUrl)return res.status(503).json({error:"La base de test n'est pas encore reliée au système de restauration."});
+  restorePool=new Pool({connectionString:restoreUrl,ssl:restoreUrl.includes("render.com")?{rejectUnauthorized:false}:undefined});
+  const check=await restorePool.query("SELECT current_database() AS name");
+  if(check.rows[0].name!=="petit_vingtieme_restauration_test")return res.status(403).json({error:"Sécurité : la restauration est autorisée uniquement dans la base de test dédiée."});
+  const token=await getDropboxAccessToken();
+  const download=await fetch("https://content.dropboxapi.com/2/files/download",{method:"POST",headers:{Authorization:"Bearer "+token,"Dropbox-API-Arg":JSON.stringify({path}),"Content-Type":"application/octet-stream"}});
+  if(!download.ok)throw new Error("Impossible de télécharger cette sauvegarde Dropbox.");
+  const backup=JSON.parse(await download.text());
+  if(backup.format!=="petit-vingtieme-postgres-json-v1"||!backup.tables||!Array.isArray(backup.tables.users)||!Array.isArray(backup.tables.sessions)||!Array.isArray(backup.tables.collections))return res.status(400).json({error:"Format de sauvegarde non reconnu."});
+  const client=await restorePool.connect();
+  try{
+   await client.query("BEGIN");
+   await client.query(`CREATE TABLE IF NOT EXISTS users(id BIGINT PRIMARY KEY,username VARCHAR(24) UNIQUE NOT NULL,password_hash TEXT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
+   await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(16) NOT NULL DEFAULT 'user'");
+   await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS status VARCHAR(16) NOT NULL DEFAULT 'active'");
+   await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS collection_frozen BOOLEAN NOT NULL DEFAULT FALSE");
+   await client.query(`CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,expires_at TIMESTAMPTZ NOT NULL)`);
+   await client.query(`CREATE TABLE IF NOT EXISTS collections(user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,owned_issues JSONB NOT NULL DEFAULT '[]'::jsonb,issue_details JSONB NOT NULL DEFAULT '{}'::jsonb,updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
+   const counts=await client.query("SELECT (SELECT COUNT(*) FROM users)::int AS users,(SELECT COUNT(*) FROM sessions)::int AS sessions,(SELECT COUNT(*) FROM collections)::int AS collections");
+   if(counts.rows[0].users||counts.rows[0].sessions||counts.rows[0].collections)throw new Error("La base de test n'est pas vide. Aucune donnée n'a été remplacée.");
+   for(const u of backup.tables.users)await client.query("INSERT INTO users(id,username,password_hash,role,status,collection_frozen,created_at) VALUES($1,$2,$3,$4,$5,$6,$7)",[u.id,u.username,u.password_hash,u.role||"user",u.status||"active",Boolean(u.collection_frozen),u.created_at]);
+   for(const c of backup.tables.collections)await client.query("INSERT INTO collections(user_id,owned_issues,issue_details,updated_at) VALUES($1,$2::jsonb,$3::jsonb,$4)",[c.user_id,JSON.stringify(c.owned_issues||[]),JSON.stringify(c.issue_details||{}),c.updated_at]);
+   for(const x of backup.tables.sessions)await client.query("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES($1,$2,$3)",[x.token_hash,x.user_id,x.expires_at]);
+   await client.query("SELECT setval(pg_get_serial_sequence('users','id'),GREATEST(COALESCE((SELECT MAX(id) FROM users),1),1),true)");
+   await client.query("COMMIT");
+  }catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
+  res.json({ok:true,users:backup.tables.users.length,collections:backup.tables.collections.length,backup:backup.created_at});
+ }catch(e){next(e)}finally{if(restorePool)await restorePool.end().catch(()=>{});}
+});
+
 app.delete("/api/admin/backups",auth,adminOnly,async(req,res,next)=>{
  try{
   const path=String(req.body.path||"");
