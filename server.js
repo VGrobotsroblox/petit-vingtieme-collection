@@ -247,7 +247,7 @@ app.get("/api/admin/backups",auth,adminOnly,async(req,res,next)=>{
    id:x.id||null,name:x.name,path:x.path_display||x.path_lower,type:/^database-/i.test(x.name)?"Base de données":/^site-/i.test(x.name)?"Site":"Autre",
    size:Number(x.size||0),modified:x.server_modified||x.client_modified||null
   }));
-  res.setHeader("Cache-Control","no-store");res.json({backups:entries});
+  res.setHeader("Cache-Control","no-store");res.json({backups:entries,restoreAvailable:Boolean(process.env.PV_RESTORE_DATABASE_URL)});
  }catch(e){next(e)}
 });
 
@@ -290,8 +290,12 @@ app.post("/api/admin/backups/restore",auth,adminOnly,async(req,res,next)=>{
 app.delete("/api/admin/backups",auth,adminOnly,async(req,res,next)=>{
  try{
   const path=String(req.body.path||"");
-  if(!path.startsWith("/petitvingtiemebackups/")&&!path.startsWith("/PetitVingtiemeBackups/"))return res.status(400).json({error:"Chemin de sauvegarde refusé."});
-  if(!/\.(json|tar\.gz)$/i.test(path))return res.status(400).json({error:"Seuls les fichiers de sauvegarde peuvent être supprimés."});
+  if(!/^\/PetitVingtiemeBackups\/(database|site)\/[A-Za-z0-9._-]+\.(?:json|tar\.gz)$/i.test(path))return res.status(400).json({error:"Chemin de sauvegarde refusé."});
+  if(/^\/PetitVingtiemeBackups\/database\//i.test(path)){
+   const listing=await dropboxApi("files/list_folder",{path:"/PetitVingtiemeBackups/database",recursive:false,include_deleted:false});
+   const databaseFiles=(listing.entries||[]).filter(x=>x[".tag"]==="file"&&/^database-[0-9_-]+\.json$/i.test(x.name));
+   if(databaseFiles.length<=1)return res.status(409).json({error:"Impossible de supprimer la dernière sauvegarde de la base de données."});
+  }
   await dropboxApi("files/delete_v2",{path});
   res.json({ok:true});
  }catch(e){next(e)}
