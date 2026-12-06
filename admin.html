@@ -199,8 +199,8 @@ $("suggestions").addEventListener("click",async e=>{
 });
 $("suggestionsTab").onclick=()=>{["usersSection","backupsSection","suggestionsSection"].forEach(id=>$(id).classList.toggle("hidden",id!=="suggestionsSection"));loadSuggestions();};
 $("refreshSuggestions").onclick=loadSuggestions;
-$("usersTab").onclick=()=>{$("usersSection").classList.remove("hidden");$("backupsSection").classList.add("hidden");};
-$("backupsTab").onclick=()=>{$("usersSection").classList.add("hidden");$("backupsSection").classList.remove("hidden");loadBackups();};
+$("usersTab").onclick=()=>{["usersSection","backupsSection","suggestionsSection"].forEach(id=>$(id).classList.toggle("hidden",id!=="usersSection"));};
+$("backupsTab").onclick=()=>{["usersSection","backupsSection","suggestionsSection"].forEach(id=>$(id).classList.toggle("hidden",id!=="backupsSection"));loadBackups();};
 $("refreshBackups").onclick=loadBackups;
 $("backups").addEventListener("click",async e=>{
  const productionRestore=e.target.closest("[data-restore-production]");
