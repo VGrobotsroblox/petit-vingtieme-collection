@@ -1,6 +1,10 @@
 name: Sauvegardes automatiques vers Dropbox
 
 on:
+  # Vérifie aussi immédiatement le workflow lorsqu'on modifie sa configuration.
+  push:
+    paths:
+      - ".github/workflows/dropbox-backup.yml"
   schedule:
     # Sauvegarde toutes les 30 minutes, toute la journée (UTC).
     - cron: "*/30 * * * *"
