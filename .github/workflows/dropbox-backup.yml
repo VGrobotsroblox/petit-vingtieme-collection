@@ -5,8 +5,8 @@ on:
     branches:
       - main
   schedule:
-    # GitHub utilise UTC : 13 h en été et 14 h en hiver correspondent à 15 h à Paris.
-    - cron: "0 13,14 * * *"
+    # Sauvegarde toutes les 30 minutes, toute la journée (UTC).
+    - cron: "*/30 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -27,16 +27,11 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Vérifier l'heure française
+      - name: Autoriser la sauvegarde planifiée
         id: time
         run: |
-          if [ "$GITHUB_EVENT_NAME" != "schedule" ] || [ "$(TZ=Europe/Paris date +%H)" = "15" ]; then
-            echo "run_backup=true" >> "$GITHUB_OUTPUT"
-            echo "Sauvegarde autorisée."
-          else
-            echo "run_backup=false" >> "$GITHUB_OUTPUT"
-            echo "Ce déclenchement correspond à l'autre saison horaire : aucune sauvegarde."
-          fi
+          echo "run_backup=true" >> "$GITHUB_OUTPUT"
+          echo "Sauvegarde autorisée."
 
       - name: Vérifier les secrets Dropbox
         if: steps.time.outputs.run_backup == 'true'
