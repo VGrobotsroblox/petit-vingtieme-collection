@@ -33,7 +33,7 @@ button{border:0;border-radius:7px;padding:11px 14px;background:var(--gold);color
 </section>
 <section id="dashboard" class="hidden">
  <div class="toolbar"><div><div class="section-title">Administration</div><div class="muted">Gère les comptes et les sauvegardes.</div></div><div class="top-actions"><button id="usersTab" class="secondary">Comptes</button><button id="backupsTab" class="secondary">Sauvegardes</button><button id="refresh" class="secondary">Actualiser</button></div></div>
- <section id="usersSection"><div id="users" class="user-list panel"><div class="empty">Chargement…</div></div><div id="dashboardMessage" class="message"></div></section><section id="backupsSection" class="hidden"><div class="toolbar"><div><div class="section-title">Sauvegardes Dropbox</div><div class="muted">Fichiers présents dans le dossier de sauvegarde de l’application.</div></div><button id="refreshBackups" class="secondary">Actualiser</button></div><div class="backup-next" role="status" aria-live="polite"><div id="backupCountdownLabel" class="backup-next-label">Prochaine sauvegarde des comptes et collections</div><div id="backupCountdown" class="backup-countdown">--:--:--</div><div class="backup-next-note">Le compte à rebours indique la prochaine vérification de Dropbox. Il ne modifie pas la fréquence des sauvegardes automatiques : comptes et collections toutes les 30 minutes, code et images toutes les 3 heures.</div></div><div id="backupActualStatus" class="backup-actual" role="status" aria-live="polite">Vérification de la dernière sauvegarde réelle dans Dropbox…</div><div class="top-actions" style="margin:0 0 14px"><button id="databaseBackupsTab">Comptes et collections</button><button id="siteBackupsTab" class="secondary">Code et images</button></div><div id="backups" class="panel"><div class="empty">Chargement…</div></div><div id="backupMessage" class="message"></div></section>
+ <section id="usersSection"><div id="users" class="user-list panel"><div class="empty">Chargement…</div></div><div id="dashboardMessage" class="message"></div></section><section id="backupsSection" class="hidden"><div class="toolbar"><div><div class="section-title">Sauvegardes Dropbox</div><div class="muted">Fichiers présents dans le dossier de sauvegarde de l’application.</div></div><button id="refreshBackups" class="secondary">Actualiser</button></div><div class="backup-next" role="status" aria-live="polite"><div id="backupCountdownLabel" class="backup-next-label">Prochaine sauvegarde des comptes et collections</div><div id="backupCountdown" class="backup-countdown">--:--:--</div><div class="backup-next-note">Horaires GitHub Actions en UTC : comptes et collections à :29 et :59 de chaque heure ; code et images à 02:59, 05:59, 08:59, 11:59, 14:59, 17:59, 20:59 et 23:59. GitHub peut démarrer un peu après l’horaire prévu. Le zéro signifie que l’exécution est attendue, pas qu’elle est terminée.</div></div><div id="backupActualStatus" class="backup-actual" role="status" aria-live="polite">Vérification de la dernière sauvegarde réelle dans Dropbox…</div><div class="top-actions" style="margin:0 0 14px"><button id="databaseBackupsTab">Comptes et collections</button><button id="siteBackupsTab" class="secondary">Code et images</button></div><div id="backups" class="panel"><div class="empty">Chargement…</div></div><div id="backupMessage" class="message"></div></section>
 </section>
 <section id="detail" class="hidden">
  <button id="back" class="secondary back">← Retour aux comptes</button>
@@ -72,32 +72,37 @@ function getNextBackupTime(){
  next.setUTCSeconds(0);
  if(backupTab==="database"){
   const minute=now.getUTCMinutes();
-  next.setUTCMinutes(minute<30?30:0);
-  if(minute>=30)next.setUTCHours(now.getUTCHours()+1);
+  if(minute<29)next.setUTCMinutes(29);
+  else if(minute<59)next.setUTCMinutes(59);
+  else{next.setUTCHours(now.getUTCHours()+1);next.setUTCMinutes(29);}
  }else{
-  next.setUTCMinutes(0);
-  const nextHour=(Math.floor(now.getUTCHours()/3)+1)*3;
-  next.setUTCHours(nextHour);
+  const scheduledHours=[2,5,8,11,14,17,20,23];
+  let candidate=null;
+  for(let dayOffset=0;dayOffset<=1&&!candidate;dayOffset++){
+   for(const hour of scheduledHours){
+    const test=new Date(now);
+    test.setUTCDate(now.getUTCDate()+dayOffset);
+    test.setUTCHours(hour,59,0,0);
+    if(test.getTime()>now.getTime()){candidate=test;break;}
+   }
+  }
+  if(candidate)return candidate;
  }
  return next;
 }
 let nextBackupTarget=getNextBackupTime();
 function updateBackupCountdown(){
- let left=nextBackupTarget.getTime()-Date.now();
+ const left=nextBackupTarget.getTime()-Date.now();
  if(left<=0){
-  if(left>=-5000){
-   $("backupCountdown").textContent="00:00:00";
-   $("backupCountdownLabel").textContent="Échéance atteinte — sauvegarde programmée 1 min avant";
-   return;
-  }
-  nextBackupTarget=getNextBackupTime();
-  left=nextBackupTarget.getTime()-Date.now();
+  $("backupCountdown").textContent="00:00:00";
+  $("backupCountdownLabel").textContent="Horaire atteint — attente de l’exécution GitHub Actions";
+  return;
  }
  const hours=Math.floor(left/3600000);
  const minutes=Math.floor((left%3600000)/60000);
  const seconds=Math.floor((left%60000)/1000);
  $("backupCountdown").textContent=[hours,minutes,seconds].map(v=>String(v).padStart(2,"0")).join(":");
- $("backupCountdownLabel").textContent=backupTab==="database"?"Échéance de sauvegarde de la base (démarrage prévu 1 min avant)":"Échéance images et programme (démarrage prévu 1 min avant)";
+ $("backupCountdownLabel").textContent=backupTab==="database"?"Prochain lancement programmé de la base (UTC)":"Prochain lancement programmé du code et des images (UTC)";
 }
 function renderActualBackupStatus(backups){
  const type=backupTab==="database"?"Base de données":"Site";
@@ -109,7 +114,8 @@ function renderActualBackupStatus(backups){
   return;
  }
  const latest=selected[0],date=new Date(latest.modified),age=Date.now()-date.getTime();
- const recent=Number.isFinite(age)&&age<=interval+15*60*1000;
+ const tolerance=backupTab==="database"?45*60*1000:90*60*1000;
+ const recent=Number.isFinite(age)&&age<=interval+tolerance;
  target.innerHTML='<span class="backup-state '+(recent?"":"wait")+'">'+(recent?"FICHIER CONFIRMÉ":"EN RETARD")+'</span><strong>Dernière sauvegarde présente dans Dropbox :</strong> '+esc(date.toLocaleString("fr-FR"))+'<br><span class="muted">'+selected.length+' fichier(s) actuellement conservé(s) dans cet onglet. Cette date provient du fichier réel, pas du compte à rebours.</span>';
 }
 updateBackupCountdown();setInterval(updateBackupCountdown,1000);
