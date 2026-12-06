@@ -81,8 +81,18 @@ function getNextBackupTime(){
  }
  return next;
 }
+let nextBackupTarget=getNextBackupTime();
 function updateBackupCountdown(){
- const left=Math.max(0,getNextBackupTime().getTime()-Date.now());
+ let left=nextBackupTarget.getTime()-Date.now();
+ if(left<=0){
+  if(left>=-5000){
+   $("backupCountdown").textContent="00:00:00";
+   $("backupCountdownLabel").textContent="Échéance atteinte — sauvegarde programmée 1 min avant";
+   return;
+  }
+  nextBackupTarget=getNextBackupTime();
+  left=nextBackupTarget.getTime()-Date.now();
+ }
  const hours=Math.floor(left/3600000);
  const minutes=Math.floor((left%3600000)/60000);
  const seconds=Math.floor((left%60000)/1000);
@@ -103,7 +113,7 @@ function renderActualBackupStatus(backups){
  target.innerHTML='<span class="backup-state '+(recent?"":"wait")+'">'+(recent?"FICHIER CONFIRMÉ":"EN RETARD")+'</span><strong>Dernière sauvegarde présente dans Dropbox :</strong> '+esc(date.toLocaleString("fr-FR"))+'<br><span class="muted">'+selected.length+' fichier(s) actuellement conservé(s) dans cet onglet. Cette date provient du fichier réel, pas du compte à rebours.</span>';
 }
 updateBackupCountdown();setInterval(updateBackupCountdown,1000);
-function setBackupTab(tab){backupTab=tab;$("databaseBackupsTab").classList.toggle("secondary",tab!=="database");$("siteBackupsTab").classList.toggle("secondary",tab!=="site");updateBackupCountdown();loadBackups();}
+function setBackupTab(tab){backupTab=tab;nextBackupTarget=getNextBackupTime();$("databaseBackupsTab").classList.toggle("secondary",tab!=="database");$("siteBackupsTab").classList.toggle("secondary",tab!=="site");updateBackupCountdown();loadBackups();}
 $("databaseBackupsTab").onclick=()=>setBackupTab("database");
 $("siteBackupsTab").onclick=()=>setBackupTab("site");
 let backupsLoading=false;
