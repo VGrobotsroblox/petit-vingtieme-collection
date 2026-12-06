@@ -90,6 +90,28 @@ function getNextBackupTime(){
  }
  return next;
 }
+function getLastBackupScheduleTime(){
+ const now=new Date();
+ if(backupTab==="database"){
+  const minute=now.getUTCMinutes();
+  now.setUTCSeconds(0,0);
+  if(minute>=59)now.setUTCMinutes(59);
+  else if(minute>=29)now.setUTCMinutes(29);
+  else{now.setUTCHours(now.getUTCHours()-1);now.setUTCMinutes(59);}
+  return now;
+ }
+ const scheduledHours=[2,5,8,11,14,17,20,23];
+ let latest=null;
+ for(let dayOffset=0;dayOffset<=1;dayOffset++){
+  for(const hour of scheduledHours){
+   const test=new Date(now);
+   test.setUTCDate(now.getUTCDate()-dayOffset);
+   test.setUTCHours(hour,59,0,0);
+   if(test.getTime()<=Date.now()&&(!latest||test>latest))latest=test;
+  }
+ }
+ return latest||now;
+}
 let nextBackupTarget=getNextBackupTime();
 function updateBackupCountdown(){
  const left=nextBackupTarget.getTime()-Date.now();
@@ -132,10 +154,10 @@ async function loadBackups(){
   renderActualBackupStatus(data.backups);
   const expectedType=backupTab==="database"?"Base de données":"Site";
   const newest=data.backups.filter(x=>x.type===expectedType&&x.modified).sort((a,b)=>new Date(b.modified)-new Date(a.modified))[0];
-  if(newest&&new Date(newest.modified).getTime()>=nextBackupTarget.getTime()){
-   nextBackupTarget=getNextBackupTime();
-   updateBackupCountdown();
-  }
+  const lastScheduled=getLastBackupScheduleTime();
+  if(newest&&new Date(newest.modified).getTime()>=lastScheduled.getTime())nextBackupTarget=getNextBackupTime();
+  else nextBackupTarget=lastScheduled;
+  updateBackupCountdown();
   const selected=data.backups.filter(x=>backupTab==="database"?x.type==="Base de données":x.type==="Site");
   if(!selected.length){$("backups").innerHTML='<div class="empty">Aucune sauvegarde dans cet onglet pour le moment.</div>';return;}
   const sorted=selected.slice().sort((a,b)=>String(b.modified||"").localeCompare(String(a.modified||"")));
