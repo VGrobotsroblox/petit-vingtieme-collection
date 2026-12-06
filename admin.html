@@ -17,7 +17,7 @@ button{border:0;border-radius:7px;padding:11px 14px;background:var(--gold);color
 .user-list{display:grid;gap:10px}.user{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:15px}.user-name{font-weight:bold;font-size:16px}.user-meta{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5}.pill{display:inline-block;padding:4px 8px;border-radius:30px;font-size:11px;background:#333;color:#ddd;margin-right:5px}.pill.red{background:#5b2925;color:#ffb6ac}.pill.green{background:#244a32;color:#b9edc8}
 .back{margin-bottom:17px}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:17px 0}.stat{padding:15px;background:var(--panel2);border:1px solid var(--line);border-radius:9px}.stat span{display:block;color:var(--muted);font-size:12px}.stat strong{display:block;font-size:24px;margin-top:8px}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0 22px}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:8px}table{border-collapse:collapse;width:100%;min-width:560px;background:var(--panel2)}th,td{text-align:left;padding:11px 13px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--gold);font-size:11px;text-transform:uppercase;letter-spacing:1px}tr:last-child td{border-bottom:0}.empty{padding:25px;text-align:center;color:var(--muted)}
-.backup-next{background:#321715;border:2px solid #d33b32;border-radius:12px;padding:20px;margin:16px 0 20px;text-align:center}.backup-next-label{color:#ffb4ad;font-size:13px;font-weight:bold;letter-spacing:1px;text-transform:uppercase}.backup-countdown{font-size:clamp(34px,8vw,56px);font-weight:800;letter-spacing:2px;color:#ff5148;font-variant-numeric:tabular-nums;margin:8px 0}.backup-next-note{font-size:12px;color:#f0c4bf;line-height:1.5}.backup-date{font-size:15px;font-weight:800;color:#ff5148;letter-spacing:.3px;margin:0 0 6px;font-variant-numeric:tabular-nums}.backup-day{margin:24px 0 28px}.backup-day-title{font:700 25px Georgia,serif;color:#fff;margin:0 0 12px;text-transform:capitalize}.backup-day-divider{height:4px;border:0;background:linear-gradient(90deg,var(--red),#777 75%,transparent);border-radius:4px;margin:0 0 16px}.backup-day-list{display:grid;gap:10px}.backup-type{display:inline-block;margin-top:7px;padding:4px 8px;border-radius:20px;background:#343434;color:#eee;font-size:11px}.backup-type.safety{background:#5b2925;color:#ffc1ba}.backup-type.site{background:#29445b;color:#c5e3ff}
+.backup-next{background:#321715;border:2px solid #d33b32;border-radius:12px;padding:20px;margin:16px 0 20px;text-align:center}.backup-next-label{color:#ffb4ad;font-size:13px;font-weight:bold;letter-spacing:1px;text-transform:uppercase}.backup-countdown{font-size:clamp(34px,8vw,56px);font-weight:800;letter-spacing:2px;color:#ff5148;font-variant-numeric:tabular-nums;margin:8px 0}.backup-next-note{font-size:12px;color:#f0c4bf;line-height:1.5}.backup-actual{background:#202020;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0 18px;line-height:1.55}.backup-state{display:inline-block;font-size:11px;font-weight:bold;border-radius:20px;padding:4px 8px;margin-right:8px;background:#244a32;color:#b9edc8}.backup-state.wait{background:#5b2925;color:#ffc1ba}.backup-date{font-size:15px;font-weight:800;color:#ff5148;letter-spacing:.3px;margin:0 0 6px;font-variant-numeric:tabular-nums}.backup-day{margin:24px 0 28px}.backup-day-title{font:700 25px Georgia,serif;color:#fff;margin:0 0 12px;text-transform:capitalize}.backup-day-divider{height:4px;border:0;background:linear-gradient(90deg,var(--red),#777 75%,transparent);border-radius:4px;margin:0 0 16px}.backup-day-list{display:grid;gap:10px}.backup-type{display:inline-block;margin-top:7px;padding:4px 8px;border-radius:20px;background:#343434;color:#eee;font-size:11px}.backup-type.safety{background:#5b2925;color:#ffc1ba}.backup-type.site{background:#29445b;color:#c5e3ff}
 @media(max-width:600px){header{align-items:flex-start}.brand strong{font-size:22px}.user{grid-template-columns:1fr}.user button{width:100%}.stats{grid-template-columns:1fr 1fr}.panel{padding:17px}.toolbar{align-items:flex-start}}
 </style>
 </head>
@@ -33,7 +33,7 @@ button{border:0;border-radius:7px;padding:11px 14px;background:var(--gold);color
 </section>
 <section id="dashboard" class="hidden">
  <div class="toolbar"><div><div class="section-title">Administration</div><div class="muted">Gère les comptes et les sauvegardes.</div></div><div class="top-actions"><button id="usersTab" class="secondary">Comptes</button><button id="backupsTab" class="secondary">Sauvegardes</button><button id="refresh" class="secondary">Actualiser</button></div></div>
- <section id="usersSection"><div id="users" class="user-list panel"><div class="empty">Chargement…</div></div><div id="dashboardMessage" class="message"></div></section><section id="backupsSection" class="hidden"><div class="toolbar"><div><div class="section-title">Sauvegardes Dropbox</div><div class="muted">Fichiers présents dans le dossier de sauvegarde de l’application.</div></div><button id="refreshBackups" class="secondary">Actualiser</button></div><div class="backup-next" role="status" aria-live="polite"><div id="backupCountdownLabel" class="backup-next-label">Prochaine sauvegarde des comptes et collections</div><div id="backupCountdown" class="backup-countdown">--:--:--</div><div class="backup-next-note">Base de données : toutes les 30 minutes. Code et images : toutes les 3 heures. GitHub Actions peut démarrer avec un léger retard.</div></div><div class="top-actions" style="margin:0 0 14px"><button id="databaseBackupsTab">Comptes et collections</button><button id="siteBackupsTab" class="secondary">Code et images</button></div><div id="backups" class="panel"><div class="empty">Chargement…</div></div><div id="backupMessage" class="message"></div></section>
+ <section id="usersSection"><div id="users" class="user-list panel"><div class="empty">Chargement…</div></div><div id="dashboardMessage" class="message"></div></section><section id="backupsSection" class="hidden"><div class="toolbar"><div><div class="section-title">Sauvegardes Dropbox</div><div class="muted">Fichiers présents dans le dossier de sauvegarde de l’application.</div></div><button id="refreshBackups" class="secondary">Actualiser</button></div><div class="backup-next" role="status" aria-live="polite"><div id="backupCountdownLabel" class="backup-next-label">Prochaine sauvegarde des comptes et collections</div><div id="backupCountdown" class="backup-countdown">--:--:--</div><div class="backup-next-note">Le compte à rebours indique la prochaine tentative planifiée, pas une sauvegarde garantie. La date de dernière sauvegarde ci-dessous est vérifiée dans Dropbox. GitHub peut démarrer avec du retard.</div></div><div id="backupActualStatus" class="backup-actual" role="status" aria-live="polite">Vérification de la dernière sauvegarde réelle dans Dropbox…</div><div class="top-actions" style="margin:0 0 14px"><button id="databaseBackupsTab">Comptes et collections</button><button id="siteBackupsTab" class="secondary">Code et images</button></div><div id="backups" class="panel"><div class="empty">Chargement…</div></div><div id="backupMessage" class="message"></div></section>
 </section>
 <section id="detail" class="hidden">
  <button id="back" class="secondary back">← Retour aux comptes</button>
@@ -67,24 +67,41 @@ $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginBu
 let backupTab="database";
 function updateBackupCountdown(){
  const now=Date.now();
- // Le planificateur GitHub utilise les horaires UTC : base toutes les 30 min, site toutes les 3 h.
+ // Les créneaux GitHub sont alignés sur UTC. Il s'agit d'une tentative, jamais d'une preuve de sauvegarde.
  const interval=backupTab==="database"?30*60*1000:3*60*60*1000;
- const next=Math.ceil((now+1)/interval)*interval;
- let left=Math.max(0,next-now);
+ const next=(Math.floor(now/interval)+1)*interval;
+ let left=next-now;
  const hours=Math.floor(left/3600000);left%=3600000;
  const minutes=Math.floor(left/60000);left%=60000;
  const seconds=Math.floor(left/1000);
  $("backupCountdown").textContent=[hours,minutes,seconds].map(v=>String(v).padStart(2,"0")).join(":");
- $("backupCountdownLabel").textContent=backupTab==="database"?"Prochaine sauvegarde des comptes et collections":"Prochaine sauvegarde du code et des images";
+ $("backupCountdownLabel").textContent=backupTab==="database"?"Prochaine tentative planifiée — comptes et collections":"Prochaine tentative planifiée — code et images";
+}
+function renderActualBackupStatus(backups){
+ const type=backupTab==="database"?"Base de données":"Site";
+ const interval=backupTab==="database"?30*60*1000:3*60*60*1000;
+ const selected=(backups||[]).filter(x=>x.type===type&&x.modified).sort((a,b)=>new Date(b.modified)-new Date(a.modified));
+ const target=$("backupActualStatus");
+ if(!selected.length){
+  target.innerHTML='<span class="backup-state wait">NON CONFIRMÉE</span> Aucune sauvegarde de ce type n’est actuellement trouvée dans Dropbox.';
+  return;
+ }
+ const latest=selected[0],date=new Date(latest.modified),age=Date.now()-date.getTime();
+ const recent=Number.isFinite(age)&&age<=interval+15*60*1000;
+ target.innerHTML='<span class="backup-state '+(recent?"":"wait")+'">'+(recent?"FICHIER CONFIRMÉ":"EN RETARD")+'</span><strong>Dernière sauvegarde présente dans Dropbox :</strong> '+esc(date.toLocaleString("fr-FR"))+'<br><span class="muted">'+selected.length+' fichier(s) actuellement conservé(s) dans cet onglet. Cette date provient du fichier réel, pas du compte à rebours.</span>';
 }
 updateBackupCountdown();setInterval(updateBackupCountdown,1000);
 function setBackupTab(tab){backupTab=tab;$("databaseBackupsTab").classList.toggle("secondary",tab!=="database");$("siteBackupsTab").classList.toggle("secondary",tab!=="site");updateBackupCountdown();loadBackups();}
 $("databaseBackupsTab").onclick=()=>setBackupTab("database");
 $("siteBackupsTab").onclick=()=>setBackupTab("site");
+let backupsLoading=false;
 async function loadBackups(){
+ if(backupsLoading)return;
+ backupsLoading=true;
  $("backups").innerHTML='<div class="empty">Chargement des sauvegardes…</div>';
  try{
   const data=await api("/api/admin/backups");
+  renderActualBackupStatus(data.backups);
   const selected=data.backups.filter(x=>backupTab==="database"?x.type==="Base de données":x.type==="Site");
   if(!selected.length){$("backups").innerHTML='<div class="empty">Aucune sauvegarde dans cet onglet pour le moment.</div>';return;}
   const sorted=selected.slice().sort((a,b)=>String(b.modified||"").localeCompare(String(a.modified||"")));
@@ -97,8 +114,10 @@ async function loadBackups(){
   }
   const card=x=>'<article class="user"><div><div class="backup-date">'+esc(x.modified?new Date(x.modified).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",second:"2-digit"}):"Heure inconnue")+'</div><div class="user-name">'+esc(x.name)+'</div><div class="user-meta">'+esc(x.type)+' · '+(x.size/1024/1024).toLocaleString("fr-FR",{maximumFractionDigits:2})+' Mo</div><span class="backup-type '+(/^pre-restore-/i.test(x.name)?"safety":x.type==="Site"?"site":"")+'">'+(/^pre-restore-/i.test(x.name)?"Copie de sécurité":x.type==="Site"?"Code et images":x.type==="Base de données"?"Sauvegarde de la base":"Autre fichier")+'</span></div><div class="top-actions">'+(x.type==="Base de données"?(data.productionRestoreAvailable?'<button class="danger" data-restore-production="'+esc(x.path)+'">Restaurer le site</button>':'<button class="secondary" disabled title="Dropbox doit être configuré dans les variables privées Render">Restauration du site à configurer</button>')+(data.restoreAvailable?'<button class="success" data-restore-backup="'+esc(x.path)+'">Restaurer (test)</button>':'<button class="secondary" disabled title="Ajoute PV_RESTORE_DATABASE_URL dans Render">Test à configurer</button>'):'')+'<button class="danger" data-delete-backup="'+esc(x.path)+'">Supprimer</button></div></article>';
   $( "backups" ).innerHTML=Array.from(byDay.values()).map(day=>'<section class="backup-day"><hr class="backup-day-divider"><h3 class="backup-day-title">'+esc(day.date?day.date.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"}):"Date inconnue")+'</h3><div class="backup-day-list">'+day.items.map(card).join("")+'</div></section>').join("");
- }catch(e){$("backups").innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
+ }catch(e){$("backups").innerHTML='<div class="empty">'+esc(e.message)+'</div>';$("backupActualStatus").innerHTML='<span class="backup-state wait">VÉRIFICATION IMPOSSIBLE</span> '+esc(e.message);}
+ finally{backupsLoading=false;}
 }
+setInterval(()=>{if(!$("dashboard").classList.contains("hidden")&&!$("backupsSection").classList.contains("hidden"))loadBackups();},30000);
 $("usersTab").onclick=()=>{$("usersSection").classList.remove("hidden");$("backupsSection").classList.add("hidden");};
 $("backupsTab").onclick=()=>{$("usersSection").classList.add("hidden");$("backupsSection").classList.remove("hidden");loadBackups();};
 $("refreshBackups").onclick=loadBackups;
