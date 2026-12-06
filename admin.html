@@ -68,13 +68,21 @@ async function loadBackups(){
  try{
   const data=await api("/api/admin/backups");
   if(!data.backups.length){$("backups").innerHTML='<div class="empty">Aucune sauvegarde trouvée dans le dossier Dropbox.</div>';return;}
-  $("backups").innerHTML=data.backups.sort((a,b)=>String(b.modified||"").localeCompare(String(a.modified||""))).map(x=>'<article class="user"><div><div class="user-name">'+esc(x.name)+'</div><div class="user-meta">'+esc(x.type)+' · '+(x.size/1024/1024).toLocaleString("fr-FR",{maximumFractionDigits:2})+' Mo · '+esc(x.modified?new Date(x.modified).toLocaleString("fr-FR"):"Date inconnue")+'</div></div><button class="danger" data-delete-backup="'+esc(x.path)+'">Supprimer</button></article>').join("");
+  $("backups").innerHTML=data.backups.sort((a,b)=>String(b.modified||"").localeCompare(String(a.modified||""))).map(x=>'<article class="user"><div><div class="user-name">'+esc(x.name)+'</div><div class="user-meta">'+esc(x.type)+' · '+(x.size/1024/1024).toLocaleString("fr-FR",{maximumFractionDigits:2})+' Mo · '+esc(x.modified?new Date(x.modified).toLocaleString("fr-FR"):"Date inconnue")+'</div></div><div class="top-actions">'+(x.type==="Base de données"?'<button class="success" data-restore-backup="'+esc(x.path)+'">Restaurer (test)</button>':'')+'<button class="danger" data-delete-backup="'+esc(x.path)+'">Supprimer</button></div></article>').join("");
  }catch(e){$("backups").innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
 }
 $("usersTab").onclick=()=>{$("usersSection").classList.remove("hidden");$("backupsSection").classList.add("hidden");};
 $("backupsTab").onclick=()=>{$("usersSection").classList.add("hidden");$("backupsSection").classList.remove("hidden");loadBackups();};
 $("refreshBackups").onclick=loadBackups;
 $("backups").addEventListener("click",async e=>{
+ const restore=e.target.closest("[data-restore-backup]");
+ if(restore){
+  if(!confirm("Restaurer cette sauvegarde uniquement dans la base de TEST ? Le site réel ne sera pas modifié."))return;
+  restore.disabled=true;
+  try{const r=await api("/api/admin/backups/restore",{method:"POST",body:JSON.stringify({path:restore.dataset.restoreBackup})});$("backupMessage").textContent="Restauration de test terminée : "+r.users+" compte(s), "+r.collections+" collection(s).";}
+  catch(err){$("backupMessage").textContent=err.message;restore.disabled=false;}
+  return;
+ }
  const b=e.target.closest("[data-delete-backup]");if(!b)return;
  if(!confirm("Mettre cette sauvegarde dans les fichiers supprimés Dropbox ? Elle pourra être récupérée depuis Dropbox pendant sa période de conservation."))return;
  b.disabled=true;
