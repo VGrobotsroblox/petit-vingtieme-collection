@@ -33,7 +33,7 @@ button{border:0;border-radius:7px;padding:11px 14px;background:var(--gold);color
 </section>
 <section id="dashboard" class="hidden">
  <div class="toolbar"><div><div class="section-title">Administration</div><div class="muted">Gère les comptes et les sauvegardes.</div></div><div class="top-actions"><button id="usersTab" class="secondary">Comptes</button><button id="backupsTab" class="secondary">Sauvegardes</button><button id="refresh" class="secondary">Actualiser</button></div></div>
- <section id="usersSection"><div id="users" class="user-list panel"><div class="empty">Chargement…</div></div><div id="dashboardMessage" class="message"></div></section><section id="backupsSection" class="hidden"><div class="toolbar"><div><div class="section-title">Sauvegardes Dropbox</div><div class="muted">Fichiers présents dans le dossier de sauvegarde de l’application.</div></div><button id="refreshBackups" class="secondary">Actualiser</button></div><div class="backup-next" role="status" aria-live="polite"><div id="backupCountdownLabel" class="backup-next-label">Prochaine sauvegarde des comptes et collections</div><div id="backupCountdown" class="backup-countdown">--:--:--</div><div class="backup-next-note">Le compte à rebours indique la prochaine tentative planifiée, pas une sauvegarde garantie. La date de dernière sauvegarde ci-dessous est vérifiée dans Dropbox. GitHub peut démarrer avec du retard.</div></div><div id="backupActualStatus" class="backup-actual" role="status" aria-live="polite">Vérification de la dernière sauvegarde réelle dans Dropbox…</div><div class="top-actions" style="margin:0 0 14px"><button id="databaseBackupsTab">Comptes et collections</button><button id="siteBackupsTab" class="secondary">Code et images</button></div><div id="backups" class="panel"><div class="empty">Chargement…</div></div><div id="backupMessage" class="message"></div></section>
+ <section id="usersSection"><div id="users" class="user-list panel"><div class="empty">Chargement…</div></div><div id="dashboardMessage" class="message"></div></section><section id="backupsSection" class="hidden"><div class="toolbar"><div><div class="section-title">Sauvegardes Dropbox</div><div class="muted">Fichiers présents dans le dossier de sauvegarde de l’application.</div></div><button id="refreshBackups" class="secondary">Actualiser</button></div><div class="backup-next" role="status" aria-live="polite"><div id="backupCountdownLabel" class="backup-next-label">Prochaine sauvegarde des comptes et collections</div><div id="backupCountdown" class="backup-countdown">--:--:--</div><div class="backup-next-note">Le compte à rebours indique la prochaine vérification de Dropbox. Il ne modifie pas la fréquence des sauvegardes automatiques : comptes et collections toutes les 30 minutes, code et images toutes les 3 heures.</div></div><div id="backupActualStatus" class="backup-actual" role="status" aria-live="polite">Vérification de la dernière sauvegarde réelle dans Dropbox…</div><div class="top-actions" style="margin:0 0 14px"><button id="databaseBackupsTab">Comptes et collections</button><button id="siteBackupsTab" class="secondary">Code et images</button></div><div id="backups" class="panel"><div class="empty">Chargement…</div></div><div id="backupMessage" class="message"></div></section>
 </section>
 <section id="detail" class="hidden">
  <button id="back" class="secondary back">← Retour aux comptes</button>
@@ -65,17 +65,14 @@ $("collectionTable").innerHTML=rows.length?'<table><thead><tr><th>Numéro</th><t
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginButton").disabled=true;$("loginMessage").textContent="Connexion…";try{const data=await api("/api/admin/login",{method:"POST",body:JSON.stringify({code:$("adminCode").value})});token=data.token;sessionStorage.setItem("pv-admin-token",token);$("adminCode").value="";show("dashboard");await loadUsers();}catch(e){$("loginMessage").textContent=e.message;$("adminCode").value="";}finally{$("loginButton").disabled=false;}});
 
 let backupTab="database";
+let nextDropboxCheck=Date.now()+60000;
 function updateBackupCountdown(){
- const now=Date.now();
- // Les créneaux GitHub sont alignés sur UTC. Il s'agit d'une tentative, jamais d'une preuve de sauvegarde.
- const interval=backupTab==="database"?30*60*1000:3*60*60*1000;
- const next=(Math.floor(now/interval)+1)*interval;
- let left=next-now;
- const hours=Math.floor(left/3600000);left%=3600000;
- const minutes=Math.floor(left/60000);left%=60000;
- const seconds=Math.floor(left/1000);
- $("backupCountdown").textContent=[hours,minutes,seconds].map(v=>String(v).padStart(2,"0")).join(":");
- $("backupCountdownLabel").textContent=backupTab==="database"?"Prochaine tentative planifiée — comptes et collections":"Prochaine tentative planifiée — code et images";
+ let left=Math.max(0,nextDropboxCheck-Date.now());
+ const minutes=Math.floor(left/60000);
+ const seconds=Math.floor((left%60000)/1000);
+ $("backupCountdown").textContent=[minutes,seconds].map(v=>String(v).padStart(2,"0")).join(":");
+ $("backupCountdownLabel").textContent="Prochaine vérification des fichiers dans Dropbox";
+ if(left===0)nextDropboxCheck=Date.now()+60000;
 }
 function renderActualBackupStatus(backups){
  const type=backupTab==="database"?"Base de données":"Site";
@@ -117,7 +114,7 @@ async function loadBackups(){
  }catch(e){$("backups").innerHTML='<div class="empty">'+esc(e.message)+'</div>';$("backupActualStatus").innerHTML='<span class="backup-state wait">VÉRIFICATION IMPOSSIBLE</span> '+esc(e.message);}
  finally{backupsLoading=false;}
 }
-setInterval(()=>{if(!$("dashboard").classList.contains("hidden")&&!$("backupsSection").classList.contains("hidden"))loadBackups();},30000);
+setInterval(()=>{if(!$("dashboard").classList.contains("hidden")&&!$("backupsSection").classList.contains("hidden"))loadBackups();},60000);
 $("usersTab").onclick=()=>{$("usersSection").classList.remove("hidden");$("backupsSection").classList.add("hidden");};
 $("backupsTab").onclick=()=>{$("usersSection").classList.add("hidden");$("backupsSection").classList.remove("hidden");loadBackups();};
 $("refreshBackups").onclick=loadBackups;
