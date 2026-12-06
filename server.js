@@ -247,7 +247,7 @@ app.get("/api/admin/backups",auth,adminOnly,async(req,res,next)=>{
    id:x.id||null,name:x.name,path:x.path_display||x.path_lower,type:/^database-/i.test(x.name)?"Base de données":/^site-/i.test(x.name)?"Site":"Autre",
    size:Number(x.size||0),modified:x.server_modified||x.client_modified||null
   }));
-  res.setHeader("Cache-Control","no-store");res.json({backups:entries,restoreAvailable:Boolean(process.env.PV_RESTORE_DATABASE_URL)});
+  res.setHeader("Cache-Control","no-store");res.json({backups:entries,restoreAvailable:Boolean(process.env.PV_RESTORE_DATABASE_URL),productionRestoreAvailable:Boolean(dbUrl&&process.env.DROPBOX_APP_KEY&&process.env.DROPBOX_REFRESH_TOKEN)});
  }catch(e){next(e)}
 });
 
@@ -285,6 +285,53 @@ app.post("/api/admin/backups/restore",auth,adminOnly,async(req,res,next)=>{
   }catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
   res.json({ok:true,users:backup.tables.users.length,collections:backup.tables.collections.length,backup:backup.created_at});
  }catch(e){next(e)}finally{if(restorePool)await restorePool.end().catch(()=>{});}
+});
+
+
+app.post("/api/admin/backups/restore-production",auth,adminOnly,async(req,res,next)=>{
+ const client=await pool.connect();
+ try{
+  const path=String(req.body.path||"");
+  if(!/^\/PetitVingtiemeBackups\/database\/database-[0-9_-]+\.json$/i.test(path))return res.status(400).json({error:"Seules les sauvegardes de base de données peuvent être restaurées."});
+  if(req.body.confirmation!=="RESTAURER LE SITE")return res.status(400).json({error:"Confirmation de restauration manquante."});
+  if(!dbUrl||!process.env.DROPBOX_APP_KEY||!process.env.DROPBOX_REFRESH_TOKEN)return res.status(503).json({error:"La base de production ou Dropbox n'est pas configuré sur l'API Render."});
+
+  // Copie de sécurité de l'état actuel avant toute modification.
+  await client.query("BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY");
+  const currentUsers=await client.query("SELECT id,username,password_hash,role,status,collection_frozen,created_at FROM users ORDER BY id");
+  const currentSessions=await client.query("SELECT token_hash,user_id,expires_at FROM sessions ORDER BY user_id");
+  const currentCollections=await client.query("SELECT user_id,owned_issues,issue_details,updated_at FROM collections ORDER BY user_id");
+  const safetySnapshot={format:"petit-vingtieme-postgres-json-v1",created_at:new Date().toISOString(),source:"petit-vingtieme-pre-restore-production",tables:{users:currentUsers.rows,sessions:currentSessions.rows,collections:currentCollections.rows}};
+  await client.query("COMMIT");
+  const stamp=new Date().toISOString().replace(/[:.]/g,"-");
+  const safetyPath="/PetitVingtiemeBackups/database/pre-restore-"+stamp+".json";
+  const token=await getDropboxAccessToken();
+  const upload=await fetch("https://content.dropboxapi.com/2/files/upload",{method:"POST",headers:{Authorization:"Bearer "+token,"Dropbox-API-Arg":JSON.stringify({path:safetyPath,mode:"add",autorename:false,mute:true}),"Content-Type":"application/octet-stream"},body:JSON.stringify(safetySnapshot)});
+  if(!upload.ok)throw new Error("La copie de sécurité automatique n'a pas pu être créée. La restauration est annulée.");
+  const download=await fetch("https://content.dropboxapi.com/2/files/download",{method:"POST",headers:{Authorization:"Bearer "+token,"Dropbox-API-Arg":JSON.stringify({path}),"Content-Type":"application/octet-stream"}});
+  if(!download.ok)throw new Error("Impossible de télécharger cette sauvegarde. La base du site n'a pas été modifiée.");
+  const backup=JSON.parse(await download.text()),tables=backup&&backup.tables;
+  if(backup.format!=="petit-vingtieme-postgres-json-v1"||!tables||!Array.isArray(tables.users)||!Array.isArray(tables.sessions)||!Array.isArray(tables.collections))return res.status(400).json({error:"Format de sauvegarde non reconnu. La base du site n'a pas été modifiée."});
+  if(tables.users.length>10000||tables.sessions.length>100000||tables.collections.length>10000)return res.status(400).json({error:"Cette sauvegarde dépasse les limites de sécurité."});
+  const adminRows=currentUsers.rows.filter(u=>u.role==="admin");
+  if(!adminRows.length)return res.status(409).json({error:"Compte administrateur actuel introuvable. Restauration annulée."});
+  const primaryAdmin=adminRows[0],adminCollection=currentCollections.rows.find(c=>String(c.user_id)===String(primaryAdmin.id));
+  const backupUsers=tables.users.filter(u=>u.role!=="admin"),backupIds=new Set(backupUsers.map(u=>String(u.id))),usernames=new Set();
+  if(backupIds.has(String(primaryAdmin.id)))return res.status(409).json({error:"Conflit d'identifiants avec le compte administrateur. Restauration annulée."});
+  for(const u of backupUsers){if(!u||!Number.isInteger(Number(u.id))||!u.username||!u.password_hash||usernames.has(String(u.username).toLowerCase()))return res.status(400).json({error:"Les comptes de cette sauvegarde ne sont pas valides."});usernames.add(String(u.username).toLowerCase());}
+  await client.query("BEGIN");
+  try{
+   await client.query("TRUNCATE TABLE sessions,collections,users RESTART IDENTITY CASCADE");
+   for(const u of backupUsers)await client.query("INSERT INTO users(id,username,password_hash,role,status,collection_frozen,created_at) VALUES($1,$2,$3,'user',$4,$5,$6)",[u.id,u.username,u.password_hash,u.status||"active",Boolean(u.collection_frozen),u.created_at]);
+   for(const c of tables.collections){if(backupIds.has(String(c.user_id)))await client.query("INSERT INTO collections(user_id,owned_issues,issue_details,updated_at) VALUES($1,$2::jsonb,$3::jsonb,$4)",[c.user_id,JSON.stringify(c.owned_issues||[]),JSON.stringify(c.issue_details||{}),c.updated_at]);}
+   await client.query("INSERT INTO users(id,username,password_hash,role,status,collection_frozen,created_at) VALUES($1,$2,$3,'admin',$4,$5,$6)",[primaryAdmin.id,primaryAdmin.username,primaryAdmin.password_hash,primaryAdmin.status||"active",Boolean(primaryAdmin.collection_frozen),primaryAdmin.created_at]);
+   if(adminCollection)await client.query("INSERT INTO collections(user_id,owned_issues,issue_details,updated_at) VALUES($1,$2::jsonb,$3::jsonb,$4)",[adminCollection.user_id,JSON.stringify(adminCollection.owned_issues||[]),JSON.stringify(adminCollection.issue_details||{}),adminCollection.updated_at]);
+   await client.query("SELECT setval(pg_get_serial_sequence('users','id'),GREATEST(COALESCE((SELECT MAX(id) FROM users),1),1),true)");
+   // Les anciennes sessions ne sont pas réactivées : tous les utilisateurs devront se reconnecter.
+   await client.query("COMMIT");
+  }catch(error){await client.query("ROLLBACK");throw error;}
+  res.json({ok:true,users:backupUsers.length,collections:tables.collections.filter(c=>backupIds.has(String(c.user_id))).length,safetyBackup:safetyPath,backup:backup.created_at,sessionsRestored:false});
+ }catch(e){next(e)}finally{client.release();}
 });
 
 app.delete("/api/admin/backups",auth,adminOnly,async(req,res,next)=>{
