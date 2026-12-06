@@ -31,8 +31,8 @@ button{border:0;border-radius:7px;padding:11px 14px;background:var(--gold);color
  </form>
 </section>
 <section id="dashboard" class="hidden">
- <div class="toolbar"><div><div class="section-title">Comptes utilisateurs</div><div class="muted">Consulte les collections et gère les accès.</div></div><button id="refresh" class="secondary">Actualiser</button></div>
- <div id="users" class="user-list panel"><div class="empty">Chargement…</div></div><div id="dashboardMessage" class="message"></div>
+ <div class="toolbar"><div><div class="section-title">Administration</div><div class="muted">Gère les comptes et les sauvegardes.</div></div><div class="top-actions"><button id="usersTab" class="secondary">Comptes</button><button id="backupsTab" class="secondary">Sauvegardes</button><button id="refresh" class="secondary">Actualiser</button></div></div>
+ <section id="usersSection"><div id="users" class="user-list panel"><div class="empty">Chargement…</div></div><div id="dashboardMessage" class="message"></div></section><section id="backupsSection" class="hidden"><div class="toolbar"><div><div class="section-title">Sauvegardes Dropbox</div><div class="muted">Fichiers présents dans le dossier de sauvegarde de l’application.</div></div><button id="refreshBackups" class="secondary">Actualiser</button></div><div id="backups" class="user-list panel"><div class="empty">Chargement…</div></div><div id="backupMessage" class="message"></div></section>
 </section>
 <section id="detail" class="hidden">
  <button id="back" class="secondary back">← Retour aux comptes</button>
@@ -62,6 +62,26 @@ $("detailActions").innerHTML='<button class="'+(u.status==="active"?"danger":"su
 $("collectionTable").innerHTML=rows.length?'<table><thead><tr><th>Numéro</th><th>Date d’acquisition</th><th>Exemplaires</th><th>Prix renseignés</th></tr></thead><tbody>'+rows.join("")+'</tbody></table>':'<div class="empty">Aucun numéro enregistré dans cette collection.</div>';
 }
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginButton").disabled=true;$("loginMessage").textContent="Connexion…";try{const data=await api("/api/admin/login",{method:"POST",body:JSON.stringify({code:$("adminCode").value})});token=data.token;sessionStorage.setItem("pv-admin-token",token);$("adminCode").value="";show("dashboard");await loadUsers();}catch(e){$("loginMessage").textContent=e.message;$("adminCode").value="";}finally{$("loginButton").disabled=false;}});
+
+async function loadBackups(){
+ $("backups").innerHTML='<div class="empty">Chargement des sauvegardes…</div>';
+ try{
+  const data=await api("/api/admin/backups");
+  if(!data.backups.length){$("backups").innerHTML='<div class="empty">Aucune sauvegarde trouvée dans le dossier Dropbox.</div>';return;}
+  $("backups").innerHTML=data.backups.sort((a,b)=>String(b.modified||"").localeCompare(String(a.modified||""))).map(x=>'<article class="user"><div><div class="user-name">'+esc(x.name)+'</div><div class="user-meta">'+esc(x.type)+' · '+(x.size/1024/1024).toLocaleString("fr-FR",{maximumFractionDigits:2})+' Mo · '+esc(x.modified?new Date(x.modified).toLocaleString("fr-FR"):"Date inconnue")+'</div></div><button class="danger" data-delete-backup="'+esc(x.path)+'">Supprimer</button></article>').join("");
+ }catch(e){$("backups").innerHTML='<div class="empty">'+esc(e.message)+'</div>';}
+}
+$("usersTab").onclick=()=>{$("usersSection").classList.remove("hidden");$("backupsSection").classList.add("hidden");};
+$("backupsTab").onclick=()=>{$("usersSection").classList.add("hidden");$("backupsSection").classList.remove("hidden");loadBackups();};
+$("refreshBackups").onclick=loadBackups;
+$("backups").addEventListener("click",async e=>{
+ const b=e.target.closest("[data-delete-backup]");if(!b)return;
+ if(!confirm("Mettre cette sauvegarde dans les fichiers supprimés Dropbox ? Elle pourra être récupérée depuis Dropbox pendant sa période de conservation."))return;
+ b.disabled=true;
+ try{await api("/api/admin/backups",{method:"DELETE",body:JSON.stringify({path:b.dataset.deleteBackup})});await loadBackups();$("backupMessage").textContent="Sauvegarde supprimée de ce dossier Dropbox.";}
+ catch(err){$("backupMessage").textContent=err.message;b.disabled=false;}
+});
+
 function logout(){token="";currentUser=null;sessionStorage.removeItem("pv-admin-token");show("loginPanel");}
 $("logout").onclick=async()=>{try{await api("/api/logout",{method:"POST"});}catch{}logout();};
 $("refresh").onclick=loadUsers;$("back").onclick=()=>{show("dashboard");loadUsers();};
