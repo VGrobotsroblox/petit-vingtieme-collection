@@ -47,6 +47,16 @@ async function init(){
   issue_details JSONB NOT NULL DEFAULT '{}'::jsonb,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
  )`);
+ await pool.query(`CREATE TABLE IF NOT EXISTS site_suggestions(
+  id BIGSERIAL PRIMARY KEY,
+  message TEXT NOT NULL,
+  user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+  author_name VARCHAR(80),
+  status VARCHAR(16) NOT NULL DEFAULT 'pending',
+  admin_comment TEXT NOT NULL DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+ )`);
  await pool.query(`CREATE TABLE IF NOT EXISTS admin_code_attempts(
   ip_hash TEXT PRIMARY KEY, failed_attempts INTEGER NOT NULL DEFAULT 0,
   window_started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), blocked_until TIMESTAMPTZ
@@ -184,6 +194,42 @@ app.put("/api/collection",auth,async(req,res,next)=>{
 });
 app.post("/api/logout",auth,async(req,res,next)=>{
  try{await pool.query("DELETE FROM sessions WHERE token_hash=$1",[hashToken(req.token)]);res.json({ok:true})}catch(e){next(e)}
+});
+
+// Suggestions publiques du site : envoi libre, consultation et modération réservées à l'administration.
+const suggestionLimit=rateLimit({windowMs:60*60*1000,max:5,standardHeaders:true,legacyHeaders:false});
+app.post("/api/suggestions",suggestionLimit,async(req,res,next)=>{
+ try{
+  const message=String(req.body.message||"").trim();
+  if(message.length<5||message.length>1500)return res.status(400).json({error:"L’idée doit contenir entre 5 et 1 500 caractères."});
+  let userId=null,authorName=String(req.body.name||"").trim().slice(0,80)||null;
+  const bearer=(req.headers.authorization||"").replace(/^Bearer\\s+/i,"");
+  if(bearer){
+   const user=await pool.query("SELECT u.id,u.username FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>NOW() AND u.status='active'",[hashToken(bearer)]);
+   if(user.rowCount){userId=user.rows[0].id;authorName=user.rows[0].username;}
+  }
+  const created=await pool.query("INSERT INTO site_suggestions(message,user_id,author_name) VALUES($1,$2,$3) RETURNING id,created_at",[message,userId,authorName]);
+  res.status(201).json({ok:true,id:created.rows[0].id,created_at:created.rows[0].created_at});
+ }catch(e){next(e)}
+});
+app.get("/api/admin/suggestions",auth,adminOnly,async(req,res,next)=>{
+ try{
+  const result=await pool.query(`SELECT s.id,s.message,s.author_name,s.status,s.admin_comment,s.created_at,s.updated_at,u.username
+   FROM site_suggestions s LEFT JOIN users u ON u.id=s.user_id ORDER BY
+   CASE s.status WHEN 'pending' THEN 0 ELSE 1 END,s.created_at DESC`);
+  res.setHeader("Cache-Control","no-store");res.json({suggestions:result.rows});
+ }catch(e){next(e)}
+});
+app.patch("/api/admin/suggestions/:id",auth,adminOnly,async(req,res,next)=>{
+ try{
+  const status=req.body.status;
+  const comment=String(req.body.admin_comment??"").trim();
+  if(!["pending","accepted","rejected","in_progress","done"].includes(status))return res.status(400).json({error:"Statut invalide."});
+  if(comment.length>1500)return res.status(400).json({error:"Le commentaire est trop long."});
+  const result=await pool.query("UPDATE site_suggestions SET status=$1,admin_comment=$2,updated_at=NOW() WHERE id=$3 RETURNING id,status,admin_comment,updated_at",[status,comment,req.params.id]);
+  if(!result.rowCount)return res.status(404).json({error:"Suggestion introuvable."});
+  res.json({suggestion:result.rows[0]});
+ }catch(e){next(e)}
 });
 
 // API privée de gestion des comptes.
