@@ -33,7 +33,7 @@ button{border:0;border-radius:7px;padding:11px 14px;background:var(--gold);color
 </section>
 <section id="dashboard" class="hidden">
  <div class="toolbar"><div><div class="section-title">Administration</div><div class="muted">Gère les comptes et les sauvegardes.</div></div><div class="top-actions"><button id="usersTab" class="secondary">Comptes</button><button id="backupsTab" class="secondary">Sauvegardes</button><button id="refresh" class="secondary">Actualiser</button></div></div>
- <section id="usersSection"><div id="users" class="user-list panel"><div class="empty">Chargement…</div></div><div id="dashboardMessage" class="message"></div></section><section id="backupsSection" class="hidden"><div class="toolbar"><div><div class="section-title">Sauvegardes Dropbox</div><div class="muted">Fichiers présents dans le dossier de sauvegarde de l’application.</div></div><button id="refreshBackups" class="secondary">Actualiser</button></div><div class="backup-next" role="status" aria-live="polite"><div class="backup-next-label">Prochaine sauvegarde automatique</div><div id="backupCountdown" class="backup-countdown">--:--:--</div><div class="backup-next-note">Programmée chaque jour à 15 h (heure de Paris). GitHub Actions peut parfois démarrer avec un léger retard.</div></div><div id="backups" class="panel"><div class="empty">Chargement…</div></div><div id="backupMessage" class="message"></div></section>
+ <section id="usersSection"><div id="users" class="user-list panel"><div class="empty">Chargement…</div></div><div id="dashboardMessage" class="message"></div></section><section id="backupsSection" class="hidden"><div class="toolbar"><div><div class="section-title">Sauvegardes Dropbox</div><div class="muted">Fichiers présents dans le dossier de sauvegarde de l’application.</div></div><button id="refreshBackups" class="secondary">Actualiser</button></div><div class="backup-next" role="status" aria-live="polite"><div class="backup-next-label">Prochaine sauvegarde automatique</div><div id="backupCountdown" class="backup-countdown">--:--:--</div><div class="backup-next-note">Programmée toutes les 30 minutes. GitHub Actions peut parfois démarrer avec un léger retard.</div></div><div id="backups" class="panel"><div class="empty">Chargement…</div></div><div id="backupMessage" class="message"></div></section>
 </section>
 <section id="detail" class="hidden">
  <button id="back" class="secondary back">← Retour aux comptes</button>
@@ -66,8 +66,7 @@ $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginBu
 
 function updateBackupCountdown(){
  const now=new Date(),next=new Date(now);
- next.setHours(15,0,0,0);
- if(next<=now)next.setDate(next.getDate()+1);
+ next.setMinutes(now.getMinutes()<30?30:60,0,0);
  let left=Math.max(0,next-now);
  const hours=Math.floor(left/3600000);left%=3600000;
  const minutes=Math.floor(left/60000);left%=60000;
