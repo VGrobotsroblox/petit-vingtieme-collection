@@ -203,7 +203,7 @@ app.post("/api/suggestions",suggestionLimit,async(req,res,next)=>{
   const message=String(req.body.message||"").trim();
   if(message.length<5||message.length>1500)return res.status(400).json({error:"L’idée doit contenir entre 5 et 1 500 caractères."});
   let userId=null,authorName=String(req.body.name||"").trim().slice(0,80)||null;
-  const bearer=(req.headers.authorization||"").replace(/^Bearer\\s+/i,"");
+  const bearer=(req.headers.authorization||"").replace(/^Bearer\s+/i,"");
   if(bearer){
    const user=await pool.query("SELECT u.id,u.username FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=$1 AND s.expires_at>NOW() AND u.status='active'",[hashToken(bearer)]);
    if(user.rowCount){userId=user.rows[0].id;authorName=user.rows[0].username;}
