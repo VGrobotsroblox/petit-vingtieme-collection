@@ -205,7 +205,7 @@ body.dark-theme .details-panel .owned-detail-prices{background:#29342d}
  <p class="info-footnote">Le prix moyen est calculé uniquement avec les prix que tu as saisis. L’évolution mensuelle compte les éditions encore dans ta collection, selon leur date d’ajout ; les ajouts supprimés ne sont pas conservés dans l’historique. Sans compte, les données restent sur cet appareil ; avec un compte, elles sont synchronisées avec le serveur.</p>
 </section>
 <section id="marketSell" class="view hidden market-view">
- <div class="market-header"><h2>Vendre</h2><button class="secondary" type="button" onclick="showView('collection')">Ma collection</button></div>
+ <div class="market-header"><h2>Vendre</h2><button class="secondary" id="marketGoOwned" type="button" onclick="showView('owned')">Ce que j’ai</button></div>
  <div id="marketSellerAccount" class="market-section" hidden><p>Connecte-toi pour vendre les numéros cochés dans ta collection.</p><button id="marketSellerLogin" type="button">Se connecter</button></div>
  <p id="marketSellStatus" class="market-status" role="status"></p>
  <div class="market-section"><h3>Les numéros que je possède</h3><div class="market-controls"><label>Année<select id="marketSellYear"><option value="">Toutes les années</option></select></label></div><div class="market-grid" id="marketOwnedGrid"></div></div>
@@ -227,8 +227,9 @@ body.dark-theme .details-panel .owned-detail-prices{background:#29342d}
 </main>
 <div class="market-chooser" id="marketRoleChoice" hidden role="dialog" aria-modal="true" aria-labelledby="marketRoleTitle"><div class="market-choose-panel"><div class="brand">LE PETIT VINGTIÈME</div><h2 id="marketRoleTitle">Que souhaites-tu faire ?</h2><div class="market-choices"><button type="button" id="marketChooseSeller"><strong>Vendeur</strong><span>Mettre mes exemplaires en vente</span></button><button type="button" id="marketChooseBuyer"><strong>Acheteur</strong><span>Découvrir les annonces</span></button></div><button class="market-button" id="marketChooseCollection" type="button">Consulter ma collection</button></div></div>
 <div class="market-modal" id="marketModal" hidden role="dialog" aria-modal="true" aria-labelledby="marketModalTitle"><div class="market-panel"><button type="button" class="market-close" id="marketModalClose" aria-label="Fermer">×</button><h2 id="marketModalTitle"></h2><div id="marketModalContent"></div></div></div>
-<div class="account-modal" id="accountModal" hidden><div class="account-panel"><button type="button" class="account-close" id="accountClose" aria-label="Fermer">×</button><div class="brand">LE PETIT VINGTIÈME</div><h2 id="accountTitle">Ton compte</h2><p id="accountDescription">Crée un compte pour retrouver ta collection sur tes appareils.</p><form id="accountForm"><label>Nom d’utilisateur<input id="accountUsername" autocomplete="username" minlength="3" maxlength="24" required></label><label>Mot de passe<input id="accountPassword" type="password" autocomplete="current-password" minlength="10" maxlength="100" required></label><button type="submit" id="accountSubmit">Se connecter</button></form><p class="account-switch" id="accountSwitch">Pas encore de compte ? <button type="button" id="accountMode">Créer un compte</button></p><p class="account-message" id="accountMessage" role="status"></p><button type="button" id="accountLogout" hidden>Se déconnecter</button><small>Utilise un mot de passe unique. Aucun e-mail n’est demandé ; si tu l’oublies, la récupération n’est pas encore disponible.</small></div></div>
+<div class="account-modal" id="accountModal" hidden><div class="account-panel"><button type="button" class="account-close" id="accountClose" aria-label="Fermer">×</button><div class="brand">LE PETIT VINGTIÈME</div><h2 id="accountTitle">Ton compte</h2><p id="accountDescription">Crée un compte pour retrouver ta collection sur tes appareils.</p><form id="accountForm"><label>Nom d’utilisateur<input id="accountUsername" autocomplete="username" minlength="3" maxlength="24" required></label><label>Mot de passe<input id="accountPassword" type="password" autocomplete="current-password" minlength="10" maxlength="100" required></label><button type="submit" id="accountSubmit">Se connecter</button></form><p class="account-switch" id="accountSwitch">Pas encore de compte ? <button type="button" id="accountMode">Créer un compte</button></p><p class="account-message" id="accountMessage" role="status"></p><button type="button" id="accountLogout" hidden>Se déconnecter</button><button type="button" id="accountRecover" hidden>Récupérer une copie locale</button><small>Utilise un mot de passe unique. Aucun e-mail n’est demandé ; si tu l’oublies, la récupération n’est pas encore disponible.</small></div></div>
 <div class="details-modal" id="detailsModal" hidden role="dialog" aria-modal="true" aria-labelledby="detailsHeading"><div class="details-panel"><button type="button" class="details-close" id="detailsClose" aria-label="Fermer">×</button><h2 id="detailsHeading">Détails du numéro</h2><div id="detailsContent"></div></div></div>
+<script src="account-drafts.js"></script>
 <script>
 const pages=[
 {year:1928,count:9,name:"Première année du journal",text:"Le Petit Vingtième paraît pour la première fois le 1er novembre 1928. Ce supplément hebdomadaire pour la jeunesse accompagne le quotidien belge Le Vingtième Siècle.",img:"",source:""},
@@ -296,7 +297,10 @@ function renderOwnedBook(){
   const key=p.year+'-'+num;
   const has=ownedIssues.includes(key);
   const image=issueImages[key];
-  return '<article class="issue '+(has?'owned':'missing')+'" style="--card-index:'+i+'"><div class="issue-image" aria-hidden="true">'+(image?'<img src="'+image+'" alt="Couverture du numéro '+num+'" loading="lazy">':'')+'</div><strong>Numéro '+num+'</strong><small>'+(has?'✓ POSSÉDÉ':'À TROUVER')+'</small><button class="owned-details-button" type="button" data-owned-details="'+key+'">DÉTAILS</button></article>';
+  const seller=document.body.classList.contains('market-seller-mode');
+  const cover='<div class="issue-image" aria-hidden="true">'+(image?'<img src="'+image+'" alt="Couverture du numéro '+num+'" loading="lazy">':'')+'</div><strong>Numéro '+num+'</strong><small>'+(seller?(has?'☑ Possédé':'☐ Cocher'):(has?'✓ POSSÉDÉ':'À TROUVER'))+'</small>';
+  const coverControl=seller?'<button type="button" class="owned-select" data-owned-toggle="'+key+'" aria-pressed="'+has+'" aria-label="'+(has?'Décocher':'Cocher')+' le numéro '+num+' de '+p.year+'">'+cover+'</button>':cover;
+  return '<article class="issue '+(has?'owned':'missing')+'" style="--card-index:'+i+'">'+coverControl+(!seller||has?'<button class="owned-details-button" type="button" data-owned-details="'+key+'">DÉTAILS</button>':'')+'</article>';
  }).join('');
  $('ownedCounter').textContent=(ownedCurrent+1)+' / '+pages.length;
  $('ownedPrev').disabled=ownedCurrent===0;
@@ -309,8 +313,8 @@ function escapeOwnedText(value){
 function openOwnedDetails(key){
  const [year,num]=key.split('-');
  const has=ownedIssues.includes(key);
- const d=issueDetails[key]||(issueDetails[key]={});
- const prices=getCopyPrices(d);
+ const d=has?(issueDetails[key]||(issueDetails[key]={})):{};
+ const prices=has?getCopyPrices(d):[];
  const parts=String(d.date||'').split('/');
  const dateValue=parts.length===3?parts[2]+'-'+parts[1].padStart(2,'0')+'-'+parts[0].padStart(2,'0'):'';
  $('detailsHeading').textContent='Détails — numéro '+num+' · '+year;
@@ -1075,17 +1079,28 @@ function turn(n){
  },240);
 }
 $('prev').onclick=()=>turn(-1);$('next').onclick=()=>turn(1);
-$('issues').onclick=e=>{if(document.body.classList.contains('page-locked')&&e.target.closest('.issue-select'))return;const detailsButton=e.target.closest('[data-details-year]');if(detailsButton){openDetails(detailsButton.dataset.detailsYear,detailsButton.dataset.detailsNum);return;}const card=e.target.closest('.issue-select[data-owned]');if(!card)return;const key=card.dataset.owned;const alreadyOwned=ownedIssues.includes(key);if(alreadyOwned){ownedIssues=ownedIssues.filter(x=>x!==key);delete issueDetails[key];saveDetails();}else{ownedIssues=[...ownedIssues,key];issueDetails[key]={date:new Date().toLocaleDateString('fr-FR'),price:'',quantity:1};saveDetails();}localStorage.setItem('pv-owned-issues',JSON.stringify(ownedIssues));queueAccountSync();card.closest('.issue').classList.toggle('owned',!alreadyOwned);card.setAttribute('aria-pressed',String(!alreadyOwned));applyIssueFilter();renderOwned();updateOwnedCount()};
+function toggleOwnedNumber(key){
+ if(document.body.classList.contains('page-locked'))return;
+ if(!canEditCollection())return;
+ if(ownedIssues.includes(key)){ownedIssues=ownedIssues.filter(x=>x!==key);delete issueDetails[key];}
+ else{ownedIssues=[...ownedIssues,key];issueDetails[key]={date:new Date().toLocaleDateString('fr-FR'),price:'',quantity:1};}
+ renderOwned();renderPage();renderInfo();
+ localStorage.setItem('pv-owned-issues',JSON.stringify(ownedIssues));
+ localStorage.setItem('pv-issue-details',JSON.stringify(issueDetails));
+ queueAccountSync();
+}
+$('issues').onclick=e=>{const detailsButton=e.target.closest('[data-details-year]');if(detailsButton){openDetails(detailsButton.dataset.detailsYear,detailsButton.dataset.detailsNum);return;}const card=e.target.closest('.issue-select[data-owned]');if(card)toggleOwnedNumber(card.dataset.owned);};
 $('issues').addEventListener('error',e=>{if(e.target.matches('.issue-image img')){const placeholder=document.createElement('span');placeholder.textContent='IMAGE INDISPONIBLE';placeholder.style.cssText='font:700 10px Arial,sans-serif;letter-spacing:1px;color:#8a806e;padding:8px;text-align:center';e.target.replaceWith(placeholder);}},true);
 $('detailsClose').addEventListener('click',()=>{$('detailsModal').hidden=true;});
 $('detailsModal').addEventListener('click',e=>{if(e.target===$('detailsModal'))$('detailsModal').hidden=true;});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('detailsModal').hidden=true;closeAccount();}});
 
-$('ownedList').onclick=e=>{const toggle=e.target.closest('[data-toggle]');if(toggle){const key=toggle.dataset.toggle;expandedIssues.has(key)?expandedIssues.delete(key):expandedIssues.add(key);renderOwned();return;}const b=e.target.closest('[data-remove]');if(!b)return;ownedIssues=ownedIssues.filter(x=>x!==b.dataset.remove);delete issueDetails[b.dataset.remove];expandedIssues.delete(b.dataset.remove);saveDetails();localStorage.setItem('pv-owned-issues',JSON.stringify(ownedIssues));renderOwned();updateOwnedCount()};
+$('ownedList').onclick=e=>{const toggle=e.target.closest('[data-toggle]');if(toggle){const key=toggle.dataset.toggle;expandedIssues.has(key)?expandedIssues.delete(key):expandedIssues.add(key);renderOwned();return;}const b=e.target.closest('[data-remove]');if(!b||!canEditCollection())return;ownedIssues=ownedIssues.filter(x=>x!==b.dataset.remove);delete issueDetails[b.dataset.remove];expandedIssues.delete(b.dataset.remove);saveDetails();localStorage.setItem('pv-owned-issues',JSON.stringify(ownedIssues));renderOwned();updateOwnedCount()};
 $('ownedList').onchange=e=>{
  const quantityField=e.target.closest('[data-quantity]');
  const copyField=e.target.closest('[data-copy-price]');
  if(!quantityField&&!copyField)return;
+ if(!canEditCollection()){renderOwned();return;}
  const key=quantityField?quantityField.dataset.quantity:copyField.dataset.copyPrice;
  issueDetails[key]=issueDetails[key]||{};const d=issueDetails[key];
  const prices=getCopyPrices(d);
@@ -1099,7 +1114,7 @@ $('ownedYears').innerHTML=pages.map((p,i)=>'<button type="button" data-index="'+
 $('ownedYears').onclick=e=>{const b=e.target.closest('button[data-index]');if(b){ownedCurrent=+b.dataset.index;renderOwnedBook();}};
 $('ownedPrev').onclick=()=>{if(ownedCurrent>0){ownedCurrent--;renderOwnedBook();}};
 $('ownedNext').onclick=()=>{if(ownedCurrent<pages.length-1){ownedCurrent++;renderOwnedBook();}};
-$('ownedIssues').onclick=e=>{const b=e.target.closest('[data-owned-details]');if(b)openOwnedDetails(b.dataset.ownedDetails);};
+$('ownedIssues').onclick=e=>{const toggle=e.target.closest('[data-owned-toggle]');if(toggle){const key=toggle.dataset.ownedToggle;toggleOwnedNumber(key);return;}const b=e.target.closest('[data-owned-details]');if(b)openOwnedDetails(b.dataset.ownedDetails);};
 $('detailsContent').addEventListener('change',e=>{
  const field=e.target;
  const dateField=field.closest('[data-owned-date]');
@@ -1107,6 +1122,7 @@ $('detailsContent').addEventListener('change',e=>{
  const priceField=field.closest('[data-owned-price]');
  if(!dateField&&!quantityField&&!priceField)return;
  const key=dateField?dateField.dataset.ownedDate:quantityField?quantityField.dataset.ownedQuantity:priceField.dataset.ownedPrice;
+ if(!canEditCollection()){openOwnedDetails(key);return;}
  const d=issueDetails[key]||(issueDetails[key]={});
  const prices=getCopyPrices(d);
  if(dateField){const value=dateField.value;d.date=value?new Date(value+'T12:00:00').toLocaleDateString('fr-FR'):'';}
@@ -1167,64 +1183,183 @@ renderPage();updateOwnedCount();
 
 /* Comptes utilisateurs — API distante */
 const ACCOUNT_API="https://petit-vingtieme-comptes-api.onrender.com";
+const drafts=PVAccountDrafts;
 let accountMode="login";
 let accountToken=localStorage.getItem("pv-account-token")||"";
-let accountSyncPromise=null;
-let accountSyncVersion=0;
+let accountId=localStorage.getItem("pv-account-user-id")||"";
+let accountName="",accountReady=!accountToken,accountFrozen=false,accountSigningOut=false;
+let accountSyncPromise=null,accountSyncVersion=0,accountServerSnapshot=null;
+const collectionSnapshot=()=>drafts.snapshot(ownedIssues,issueDetails);
 function accountMessage(message){$("accountMessage").textContent=message||""}
-async function openAccount(){ $("accountModal").hidden=false; accountMessage("Vérification du service…"); $("accountLogout").hidden=!accountToken; $("accountForm").hidden=!!accountToken; $("accountSwitch").hidden=!!accountToken; $("accountTitle").textContent=accountToken?"Compte connecté":"Ton compte"; $("accountDescription").textContent=accountToken?"Ta collection est associée à ce compte.":"Crée un compte pour retrouver ta collection sur tes appareils."; if(!accountToken){try{const health=await accountRequest("/api/health");if(!health.ok)throw new Error("Base de données non connectée.");accountMessage("");}catch(e){$("accountForm").hidden=true;$("accountSwitch").hidden=true;accountMessage("Les comptes ne sont pas encore activés : la base de données doit être reliée au serveur.");}} }
+function refreshRecoveryButton(){
+ const items=accountId?drafts.recoveries(localStorage,accountId):[];
+ $("accountRecover").hidden=!accountToken||!items.length;
+ $("accountRecover").disabled=accountFrozen||!accountReady||accountSigningOut;
+}
+async function openAccount(){
+ $("accountModal").hidden=false;
+ accountMessage(accountToken?"":"Vérification du service…");
+ $("accountLogout").hidden=!accountToken;$("accountForm").hidden=!!accountToken;$("accountSwitch").hidden=!!accountToken;
+ $("accountTitle").textContent=accountToken?"Compte connecté":"Ton compte";
+ $("accountDescription").textContent=accountToken?"Ta collection est associée à ce compte.":"Crée un compte pour retrouver ta collection sur tes appareils.";
+ refreshRecoveryButton();
+ if(accountToken){
+  if(accountFrozen)accountMessage("La collection est verrouillée par l’administration. Tu peux te déconnecter normalement.");
+  else if(accountId&&drafts.recoveries(localStorage,accountId).length)accountMessage("Une copie locale non synchronisée est disponible.");
+  return;
+ }
+ try{const health=await accountRequest("/api/health",{signal:AbortSignal.timeout(20000)});if(!health.ok)throw new Error("Base de données non connectée.");if(!accountToken)accountMessage("");}
+ catch(e){if(!accountToken){$("accountForm").hidden=false;$("accountSwitch").hidden=false;accountMessage("Service temporairement indisponible. Tu peux réessayer.");}}
+}
 function closeAccount(){ $("accountModal").hidden=true; }
 function updateAccountStatus(username){$("accountStatus").textContent=username?"Connecté : "+username:"Mode invité";$("accountOpen").textContent=username?"Mon compte":"Connexion / Inscription";}
-async function accountRequest(path,options={}){const response=await fetch(ACCOUNT_API+path,{...options,headers:{"Content-Type":"application/json",...(accountToken?{Authorization:"Bearer "+accountToken}:{}),...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok){const error=new Error(data.error||"Connexion impossible.");error.status=response.status;throw error;}return data;}
+function rememberAccount(user){
+ accountId=String(user.id);accountName=user.username||"";
+ localStorage.setItem("pv-account-user-id",accountId);
+ accountFrozen=Boolean(user.collection_frozen);updateAccountStatus(accountName);
+}
+async function accountRequest(path,options={}){
+ const response=await fetch(ACCOUNT_API+path,{...options,headers:{"Content-Type":"application/json",...(accountToken?{Authorization:"Bearer "+accountToken}:{}),...(options.headers||{})}});
+ const data=await response.json().catch(()=>({}));if(!response.ok){const error=new Error(data.error||"Connexion impossible.");error.status=response.status;throw error;}return data;
+}
+function canEditCollection(){
+ if(accountSigningOut)return false;
+ if(accountToken&&!accountReady){alert("La collection du compte doit être chargée avant de la modifier. Réessaie dans un instant.");return false;}
+ if(accountToken&&accountFrozen){alert("La collection est verrouillée par l’administration. Les numéros enregistrés peuvent toujours être mis en vente.");return false;}
+ return true;
+}
+function persistVisibleCollection(){
+ localStorage.setItem("pv-owned-issues",JSON.stringify(ownedIssues));
+ localStorage.setItem("pv-issue-details",JSON.stringify(issueDetails));
+}
+function setVisibleCollection(data){
+ ownedIssues=[...data.owned_issues];issueDetails=JSON.parse(JSON.stringify(data.issue_details));
+ renderOwned();renderPage();updateOwnedCount();renderInfo();persistVisibleCollection();
+}
 function scheduleAccountSync(){
- if(!accountToken)return Promise.resolve();
+ if(!accountToken||!accountReady||accountSigningOut)return Promise.resolve();
+ const token=accountToken,id=accountId,current=collectionSnapshot();
+ if(!accountSyncPromise&&accountServerSnapshot&&drafts.signature(current)===drafts.signature(accountServerSnapshot)){
+  drafts.clear(localStorage,id);return Promise.resolve();
+ }
+ try{drafts.save(localStorage,id,current,accountServerSnapshot);}catch(e){return Promise.reject(e);}
  accountSyncVersion++;
  if(!accountSyncPromise){
   const task=(async()=>{
-   while(accountToken){
-    const version=accountSyncVersion;
-    const token=accountToken;
-    const snapshot={owned_issues:[...ownedIssues],issue_details:JSON.parse(JSON.stringify(issueDetails))};
-    await accountRequest("/api/collection",{method:"PUT",body:JSON.stringify(snapshot)});
-    if(version===accountSyncVersion)break;
+   while(accountToken===token&&accountReady){
+    const version=accountSyncVersion,snapshot=collectionSnapshot();
+    if(accountServerSnapshot&&drafts.signature(snapshot)===drafts.signature(accountServerSnapshot)){
+     if(accountToken===token)drafts.clear(localStorage,id);break;
+    }
+    await accountRequest("/api/collection",{method:"PUT",body:JSON.stringify(snapshot),signal:AbortSignal.timeout(30000)});
+    if(accountToken!==token)return;
+    accountServerSnapshot=snapshot;
+    if(version===accountSyncVersion){drafts.clear(localStorage,id);updateAccountStatus(accountName);break;}
+    drafts.save(localStorage,id,collectionSnapshot(),accountServerSnapshot);
    }
   })();
-  accountSyncPromise=task.catch(e=>{
-   console.warn("Synchronisation impossible :",e.message);
-   $("accountStatus").textContent="Synchronisation en attente";
-   throw e;
-  }).finally(()=>{accountSyncPromise=null;});
+  let tracked;
+  tracked=task.catch(e=>{
+   if(accountToken===token){
+    if(e.status===403&&/modifications de cette collection|collection.*bloqu/i.test(e.message))accountFrozen=true;
+    $("accountStatus").textContent="Synchronisation en attente — copie locale conservée";
+   }
+   console.warn("Synchronisation impossible :",e.message);throw e;
+  }).finally(()=>{if(accountSyncPromise===tracked)accountSyncPromise=null;});
+  accountSyncPromise=tracked;
  }
  return accountSyncPromise;
 }
 async function syncCollection(){return scheduleAccountSync();}
-async function loadAccountCollection(){
- const data=await accountRequest("/api/collection");
- if(!Array.isArray(data.owned_issues)||!data.issue_details||typeof data.issue_details!=="object"||Array.isArray(data.issue_details)){
-  throw new Error("Les données du compte sont illisibles. Les données de cet appareil sont conservées.");
+async function loadAccountCollection(resumeSnapshot=null){
+ const token=accountToken,id=accountId,data=await accountRequest("/api/collection",{signal:AbortSignal.timeout(30000)});
+ if(accountToken!==token)return;
+ if(!drafts.valid(data))throw new Error("Les données du compte sont illisibles. Les données de cet appareil sont conservées.");
+ accountFrozen=Boolean(data.collection_frozen);
+ const server=drafts.snapshot(data.owned_issues,data.issue_details);
+ const pending=drafts.read(localStorage,id);
+ // Une version locale inconnue ne remplace jamais silencieusement les données du serveur.
+ if(!pending&&resumeSnapshot&&(resumeSnapshot.owned_issues.length||Object.keys(resumeSnapshot.issue_details).length)&&drafts.signature(resumeSnapshot)!==drafts.signature(server)){
+  drafts.archive(localStorage,id,{snapshot:resumeSnapshot,base:null,created_at:new Date().toISOString()});
  }
- ownedIssues=data.owned_issues;issueDetails=data.issue_details;
- localStorage.setItem("pv-owned-issues",JSON.stringify(ownedIssues));localStorage.setItem("pv-issue-details",JSON.stringify(issueDetails));
- renderOwned();renderPage();updateOwnedCount();renderInfo();
+ const resolution=drafts.reconcile(pending,server,accountFrozen);
+ if(resolution==="archive"){drafts.archive(localStorage,id,pending);drafts.clear(localStorage,id);}
+ if(resolution==="matched")drafts.clear(localStorage,id);
+ setVisibleCollection(server);accountServerSnapshot=collectionSnapshot();accountReady=true;
+ if(resolution==="retry"){setVisibleCollection(pending.snapshot);scheduleAccountSync().catch(()=>{});}
+ refreshRecoveryButton();
 }
 $("accountOpen").addEventListener("click",openAccount);$("accountClose").addEventListener("click",closeAccount);
 $("accountModal").addEventListener("click",e=>{if(e.target===$("accountModal"))closeAccount();});
 $("accountMode").addEventListener("click",()=>{accountMode=accountMode==="login"?"register":"login";$("accountTitle").textContent=accountMode==="register"?"Créer un compte":"Connexion";$("accountSubmit").textContent=accountMode==="register"?"Créer mon compte":"Se connecter";$("accountMode").textContent=accountMode==="register"?"Me connecter":"Créer un compte";$("accountSwitch").firstChild.textContent=accountMode==="register"?"Déjà un compte ? ":"Pas encore de compte ? ";accountMessage("");});
-$("accountForm").addEventListener("submit",async e=>{e.preventDefault();const button=$("accountSubmit");button.disabled=true;accountMessage("Connexion en cours…");try{const data=await accountRequest("/api/"+accountMode,{method:"POST",body:JSON.stringify({username:$("accountUsername").value,password:$("accountPassword").value})});accountToken=data.token;localStorage.setItem("pv-account-token",accountToken);updateAccountStatus(data.user.username);if(accountMode==="register"){await accountRequest("/api/collection",{method:"PUT",body:JSON.stringify({owned_issues:ownedIssues,issue_details:issueDetails})});}else{await loadAccountCollection();}openAccount();accountMessage("Compte prêt. Ta collection est synchronisée.");window.dispatchEvent(new Event("pv-account-ready"));}catch(err){accountMessage(err.message);}finally{button.disabled=false;}});
-$("accountLogout").addEventListener("click",async()=>{
- const button=$("accountLogout");button.disabled=true;accountMessage("Sauvegarde de ta collection…");
+$("accountForm").addEventListener("submit",async e=>{
+ e.preventDefault();const button=$("accountSubmit");button.disabled=true;accountMessage("Connexion en cours…");
+ const guest=collectionSnapshot();
  try{
-  await scheduleAccountSync();
-  await accountRequest("/api/logout",{method:"POST"});
-  accountToken="";accountMode="login";localStorage.removeItem("pv-account-token");
-  ownedIssues=[];issueDetails={};
-  localStorage.setItem("pv-owned-issues","[]");localStorage.setItem("pv-issue-details","{}");
-  renderOwned();renderPage();updateOwnedCount();renderInfo();updateAccountStatus("");closeAccount();
- }catch(e){
-  accountMessage("Sauvegarde impossible. Tu restes connecté et tes données restent sur cet appareil. Réessaie.");
+  const data=await accountRequest("/api/"+accountMode,{method:"POST",body:JSON.stringify({username:$("accountUsername").value,password:$("accountPassword").value})});
+  accountToken=data.token;localStorage.setItem("pv-account-token",accountToken);accountReady=false;accountServerSnapshot=null;rememberAccount(data.user);
+  $("accountPassword").value="";
+  if(accountMode==="register"){
+   accountServerSnapshot={owned_issues:[],issue_details:{}};accountReady=true;setVisibleCollection(guest);
+   await scheduleAccountSync();
+  }else await loadAccountCollection();
+  await openAccount();if(!accountFrozen&&!drafts.recoveries(localStorage,accountId).length)accountMessage("Compte prêt. Ta collection est synchronisée.");
+  window.dispatchEvent(new Event("pv-account-ready"));
+ }catch(err){
+  if(accountToken){await openAccount();window.dispatchEvent(new Event("pv-account-ready"));}
+  accountMessage(err.message);
  }finally{button.disabled=false;}
 });
-if(accountToken){accountRequest("/api/me").then(async data=>{updateAccountStatus(data.user.username);await loadAccountCollection();}).catch(error=>{if(error.status===401){accountToken="";localStorage.removeItem("pv-account-token");updateAccountStatus("");}else{$("accountStatus").textContent="Serveur indisponible — données conservées";console.warn("Connexion temporairement indisponible :",error.message);}});}
+$("accountRecover").addEventListener("click",async()=>{
+ if(!accountToken||!canEditCollection())return;
+ const copies=drafts.recoveries(localStorage,accountId),copy=copies[0];if(!copy)return;
+ if(!confirm("Restaurer la dernière copie locale ? La collection actuelle sera aussi conservée en copie de sécurité."))return;
+ try{
+  drafts.archive(localStorage,accountId,{snapshot:collectionSnapshot(),base:null,created_at:new Date().toISOString()});
+  setVisibleCollection(copy.snapshot);await scheduleAccountSync();accountMessage("Copie locale restaurée et synchronisée.");
+ }catch(e){accountMessage("Copie locale conservée. "+e.message);}
+});
+function clearLocalSession(){
+ accountToken="";accountId="";accountName="";accountMode="login";accountReady=true;accountFrozen=false;accountServerSnapshot=null;accountSyncPromise=null;accountSyncVersion++;
+ localStorage.removeItem("pv-account-token");localStorage.removeItem("pv-account-user-id");
+ setVisibleCollection({owned_issues:[],issue_details:{}});
+ $("accountPassword").value="";$("detailsModal").hidden=true;updateAccountStatus("");closeAccount();
+}
+$("accountLogout").addEventListener("click",async()=>{
+ if(accountSigningOut)return;
+ const button=$("accountLogout"),id=accountId,token=accountToken;button.disabled=true;accountSigningOut=true;
+ accountMessage("Déconnexion en cours…");
+ let preserved=false,revoked=false;
+ try{
+  // Attend brièvement une sauvegarde déjà lancée, sans imposer une nouvelle écriture.
+  if(accountSyncPromise)await Promise.race([accountSyncPromise.catch(()=>{}),new Promise(resolve=>setTimeout(resolve,2500))]);
+  const current=collectionSnapshot(),pending=drafts.read(localStorage,id);
+  const unsaved=!accountServerSnapshot||drafts.signature(current)!==drafts.signature(accountServerSnapshot);
+  if(pending||unsaved){
+   if(accountReady&&id&&unsaved)drafts.save(localStorage,id,current,accountServerSnapshot);
+   else if(!pending&&(current.owned_issues.length||Object.keys(current.issue_details).length))drafts.archive(localStorage,id,{snapshot:current,base:accountServerSnapshot,created_at:new Date().toISOString()});
+   preserved=true;
+  }
+  try{await accountRequest("/api/logout",{method:"POST",signal:AbortSignal.timeout(8000)});revoked=true;}
+  catch(e){if(e.status===401||e.status===403)revoked=true;}
+  if(accountToken===token)clearLocalSession();
+  if(preserved||!revoked)$("accountStatus").textContent=!revoked?"Déconnecté sur cet appareil"+(preserved?" — copie locale conservée":""):"Déconnecté — copie locale conservée";
+ }catch(e){
+  accountMessage("Impossible de conserver une copie locale. Tes données n’ont pas été effacées. Réessaie.");
+ }finally{accountSigningOut=false;button.disabled=false;}
+});
+if(accountToken){
+ const resume=collectionSnapshot(),token=accountToken;
+ accountRequest("/api/me",{signal:AbortSignal.timeout(30000)}).then(async data=>{
+  if(accountToken!==token)return;rememberAccount(data.user);await loadAccountCollection(resume);
+ }).catch(error=>{
+  if(accountToken!==token)return;
+  if(error.status===401||error.status===403){
+   try{if(resume.owned_issues.length||Object.keys(resume.issue_details).length)drafts.archive(localStorage,accountId,{snapshot:resume,base:null,created_at:new Date().toISOString()});clearLocalSession();}
+   catch(e){$("accountStatus").textContent="Session expirée — copie locale conservée";}
+  }else{$("accountStatus").textContent="Serveur indisponible — données conservées";console.warn("Connexion temporairement indisponible :",error.message);}
+ });
+}
 
 
 /* Préférence d'affichage clair/sombre */

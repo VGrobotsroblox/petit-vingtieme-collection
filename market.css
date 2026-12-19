@@ -49,3 +49,12 @@ body.dark-theme .market-stars{color:#e7bf6b}
 .market-form select{width:100%}
 .market-page-controls{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:16px}
 @media(max-width:600px){.market-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.market-card{padding:9px}.market-card img{height:130px}.market-panel{padding:18px}.market-rating span{font-size:23px}.market-choices{grid-template-columns:1fr}}
+.market-seller-mode .owned-select{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;flex:1;text-align:center;border-radius:4px}
+.market-seller-mode .owned-select .issue-image{width:100%;flex:1;min-height:110px}
+.market-seller-mode .owned-select:focus-visible{outline:3px solid #c49b52;outline-offset:3px}
+.market-seller-mode .owned-select small{font-weight:700}
+.market-seller-mode .owned-book .missing{filter:none;opacity:1}
+.market-seller-mode .owned-book .missing .owned-select small{color:inherit}
+body.page-locked .owned-select{cursor:default}
+#accountRecover{width:100%;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:5px;background:var(--paper);color:var(--ink);cursor:pointer}
+.market-seller-mode #owned .info-kicker{display:none}

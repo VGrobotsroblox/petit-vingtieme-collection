@@ -15,16 +15,22 @@
   function cover(key){const img=node("img");img.alt="Couverture d’archive : "+title(key);img.loading="lazy";if(Object.hasOwn(issueImages,key))img.src=issueImages[key];return img;}
   function stars(n){const e=node("span","★".repeat(n)+"☆".repeat(10-n),"market-stars");e.setAttribute("aria-label",n+" étoiles sur 10");return e;}
   function card(key){const el=node("article",undefined,"market-card");el.append(cover(key),node("strong",title(key)));return el;}
-  function choose(next){
-    role=next;roleChoice.hidden=true;
-    $("marketRole").textContent=next==="seller"?"Espace vendeur · Changer":"Espace acheteur · Changer";
+  function setRole(next){
+    role=next;document.body.classList.toggle("market-seller-mode",next==="seller");
+    document.querySelectorAll('nav button[data-view="collection"],nav button[data-view="info"]').forEach(b=>b.hidden=next==="seller");
     $("marketSellNav").hidden=next!=="seller";$("marketBuyNav").hidden=next!=="buyer";
+    $("openBook").textContent=next==="seller"?"Voir ce que j’ai →":"Ouvrir ma collection →";
+    $("openBook").onclick=()=>showView(next==="seller"?"owned":"collection");
+  }
+  function choose(next){
+    setRole(next);roleChoice.hidden=true;
+    $("marketRole").textContent=next==="seller"?"Espace vendeur · Changer":"Espace acheteur · Changer";
     showView(next==="seller"?"marketSell":"marketBuy");
   }
   $("marketRole").onclick=()=>{roleChoice.hidden=false;$("marketChooseSeller").focus();};
   $("marketChooseSeller").onclick=()=>choose("seller");
   $("marketChooseBuyer").onclick=()=>choose("buyer");
-  $("marketChooseCollection").onclick=()=>{roleChoice.hidden=true;showView("home");};
+  $("marketChooseCollection").onclick=()=>{setRole("");$("marketRole").textContent="Vendeur / Acheteur";roleChoice.hidden=true;showView("home");};
   // Le choix apparaît après le menu téléphone/ordinateur déjà présent.
   document.querySelectorAll("[data-layout-choice]").forEach(b=>b.addEventListener("click",()=>{if(!role){roleChoice.hidden=false;$("marketChooseSeller").focus();}}));
   function closeModal(){activeChat=null;clearInterval(chatTimer);chatTimer=null;modal.hidden=true;content.replaceChildren();}
@@ -44,7 +50,7 @@
       const activeKeys=new Set(data.listings.filter(x=>["available","reserved"].includes(x.status)).map(x=>x.issue_key));
       const year=$("marketSellYear").value;
       const owned=ownedIssues.filter(k=>Object.hasOwn(issueImages,k)&&(!year||k.startsWith(year))).sort();
-      if(!owned.length)grid.append(node("p","Aucun numéro coché pour cette année."));
+      if(!owned.length)grid.append(node("p","Coche tes numéros dans « Ce que j’ai » pour les vendre."));
       for(const key of owned){
         const c=card(key),b=button(activeKeys.has(key)?"Déjà en vente / réservé":"Vendre",()=>sellDialog(key));b.disabled=activeKeys.has(key);
         c.append(b);grid.append(c);
@@ -151,9 +157,9 @@
   for(const select of [$("marketSellYear"),$("marketBuyYear")])for(const p of pages){const opt=node("option",String(p.year));opt.value=p.year;select.append(opt);}
   // L’affichage suit la navigation et toute connexion/déconnexion existante.
   const originalShow=showView;
-  showView=function(v){closeModal();originalShow(v);if(v==="marketSell")sellView();else if(v==="marketBuy")buyView();else if(v==="marketRequests")requestView();else generation++;};
+  showView=function(v){if(role==="seller"&&(v==="collection"||v==="info"))v="owned";closeModal();originalShow(v);if(v==="marketSell")sellView();else if(v==="marketBuy")buyView();else if(v==="marketRequests")requestView();else generation++;};
   const originalLoad=loadAccountCollection;
-  loadAccountCollection=async function(){await originalLoad();if(active("marketSell"))sellView();else if(active("marketRequests"))requestView();};
+  loadAccountCollection=async function(...args){await originalLoad(...args);if(active("marketSell"))sellView();else if(active("marketRequests"))requestView();};
   const originalStatus=updateAccountStatus;
   updateAccountStatus=function(username){originalStatus(username);if(!username){closeModal();if(active("marketSell"))sellView();else if(active("marketRequests"))requestView();}else if(active("marketRequests"))requestView();};
   window.addEventListener("pv-account-ready",()=>{if(active("marketSell"))sellView();else if(active("marketRequests"))requestView();});
