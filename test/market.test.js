@@ -27,7 +27,7 @@ test("parcours vendeur / acheteur et restauration sur PostgreSQL isolé",{skip:!
   await pool.query("INSERT INTO collections(user_id,owned_issues) VALUES(1,'[\"1938-51\"]'),(2,'[]'),(3,'[]')");
   await initMarket(pool);
   const app=express();app.use(express.json());
-  const auth=(req,res,next)=>{const id=req.headers["x-test-user"];if(!id)return res.sendStatus(401);req.user={id,role:"user"};next();};
+  const auth=(req,res,next)=>{const id=req.headers["x-test-user"];if(!id)return res.sendStatus(401);req.user={id,role:"user",collection_frozen:id==="1"};next();};
   routes(app,pool,auth,(req,res,next)=>next());
   app.use((err,req,res,next)=>{console.error(err);res.status(500).json({error:err.message});});
   const server=app.listen(0,"127.0.0.1");
@@ -42,6 +42,8 @@ test("parcours vendeur / acheteur et restauration sur PostgreSQL isolé",{skip:!
     assert.equal((await req("/listings",null,"POST",good)).status,401);
     const created=await req("/listings",1,"POST",good);assert.equal(created.status,200,JSON.stringify(created.data));
     const id=created.data.id;
+    // La mise en vente est autorisée même lorsque la collection du vendeur est gelée.
+    assert.deepEqual((await pool.query("SELECT owned_issues FROM collections WHERE user_id=1")).rows[0].owned_issues,["1938-51"]);
     assert.equal((await req("/listings",1,"POST",good)).status,409);
     const publicData=await req("/listings?year=1938&number=51");
     assert.equal(publicData.data.listings.length,1);assert.equal(publicData.data.listings[0].seller_id,undefined);
