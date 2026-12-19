@@ -205,11 +205,13 @@ body.dark-theme .details-panel .owned-detail-prices{background:#29342d}
  <p class="info-footnote">Le prix moyen est calculé uniquement avec les prix que tu as saisis. L’évolution mensuelle compte les éditions encore dans ta collection, selon leur date d’ajout ; les ajouts supprimés ne sont pas conservés dans l’historique. Sans compte, les données restent sur cet appareil ; avec un compte, elles sont synchronisées avec le serveur.</p>
 </section>
 <section id="marketSell" class="view hidden market-view">
- <div class="market-header"><h2>Vendre</h2><button class="secondary" id="marketGoOwned" type="button" onclick="showView('owned')">Ce que j’ai</button></div>
- <div id="marketSellerAccount" class="market-section" hidden><p>Connecte-toi pour vendre les numéros cochés dans ta collection.</p><button id="marketSellerLogin" type="button">Se connecter</button></div>
+ <div class="market-header"><h2>Vendre</h2></div>
+ <div id="marketSellerAccount" class="market-section" hidden><p>Connecte-toi pour publier une annonce.</p><button id="marketSellerLogin" type="button">Se connecter</button></div>
  <p id="marketSellStatus" class="market-status" role="status"></p>
- <div class="market-section"><h3>Les numéros que je possède</h3><div class="market-controls"><label>Année<select id="marketSellYear"><option value="">Toutes les années</option></select></label></div><div class="market-grid" id="marketOwnedGrid"></div></div>
- <div class="market-section"><h3>Mes annonces</h3><div id="marketOwnListings"></div></div>
+ <div class="market-section">
+  <div class="market-controls"><label>Année<select id="marketSellYear"><option value="">Toutes les années</option></select></label><div class="market-legend"><span><i class="market-legend-swatch blue"></i> En vente / réservé</span><span><i class="market-legend-swatch green"></i> Vendu</span></div></div>
+  <div class="market-grid" id="marketOwnedGrid"></div>
+ </div>
 </section>
 <section id="marketBuy" class="view hidden market-view">
  <div class="market-header"><h2>Achat</h2></div>

@@ -17,10 +17,10 @@
   function card(key){const el=node("article",undefined,"market-card");el.append(cover(key),node("strong",title(key)));return el;}
   function setRole(next){
     role=next;document.body.classList.toggle("market-seller-mode",next==="seller");
-    document.querySelectorAll('nav button[data-view="collection"],nav button[data-view="info"]').forEach(b=>b.hidden=next==="seller");
+    document.querySelectorAll('nav button[data-view="collection"],nav button[data-view="info"],nav button[data-view="owned"]').forEach(b=>b.hidden=next==="seller");
     $("marketSellNav").hidden=next!=="seller";$("marketBuyNav").hidden=next!=="buyer";
-    $("openBook").textContent=next==="seller"?"Voir ce que j’ai →":"Ouvrir ma collection →";
-    $("openBook").onclick=()=>showView(next==="seller"?"owned":"collection");
+    $("openBook").textContent=next==="seller"?"Vendre un numéro →":"Ouvrir ma collection →";
+    $("openBook").onclick=()=>showView(next==="seller"?"marketSell":"collection");
   }
   function choose(next){
     setRole(next);roleChoice.hidden=true;
@@ -38,36 +38,39 @@
   $("marketModalClose").onclick=closeModal;modal.addEventListener("click",e=>{if(e.target===modal)closeModal();});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!modal.hidden)closeModal();});
   function notifyError(el,e){el.textContent=e.message||"Action impossible.";}
+  function sellerCatalog(year){
+    return pages.filter(p=>!year||String(p.year)===year).flatMap(p=>Array.from({length:p.count},(_,i)=>p.year+"-"+String(p.year===1929?i+10:i+1).padStart(2,"0")));
+  }
   async function sellView(){
-    const gen=++generation,token=accountToken;
-    const grid=$("marketOwnedGrid"),mine=$("marketOwnListings");grid.replaceChildren();mine.replaceChildren();
-    $("marketSellerAccount").hidden=!!token;status("marketSellStatus","");
-    if(!token){$("marketSellerAccount").hidden=false;return;}
-    status("marketSellStatus","Chargement des annonces…");
-    try{
-      const data=await api("/mine");
+    const gen=++generation,token=accountToken,grid=$("marketOwnedGrid");
+    grid.replaceChildren();$("marketSellerAccount").hidden=!!token;status("marketSellStatus","");
+    let listings=[];
+    if(token){
+      status("marketSellStatus","Chargement des annonces…");
+      try{const data=await api("/mine");listings=data.listings;}
+      catch(e){if(gen===generation)status("marketSellStatus",e.message);return;}
       if(gen!==generation||token!==accountToken||!active("marketSell"))return;
-      const activeKeys=new Set(data.listings.filter(x=>["available","reserved"].includes(x.status)).map(x=>x.issue_key));
-      const year=$("marketSellYear").value;
-      const owned=ownedIssues.filter(k=>Object.hasOwn(issueImages,k)&&(!year||k.startsWith(year))).sort();
-      if(!owned.length)grid.append(node("p","Coche tes numéros dans « Ce que j’ai » pour les vendre."));
-      for(const key of owned){
-        const c=card(key),b=button(activeKeys.has(key)?"Déjà en vente / réservé":"Vendre",()=>sellDialog(key));b.disabled=activeKeys.has(key);
-        c.append(b);grid.append(c);
-      }
-      if(!data.listings.length)mine.append(node("p","Aucune annonce créée."));
-      for(const l of data.listings){
-        const row=node("div",undefined,"market-row"),desc=node("div");desc.append(node("strong",title(l.issue_key)),node("span",euro(l.price_cents)+" · "+l.condition+"/10 · "+labels[l.status]));row.append(desc);
-        if(["available","reserved","sold"].includes(l.status))row.append(button("Supprimer l’annonce",()=>changeListing(l,"delete"),true));
-        if(l.status==="reserved")row.append(button("Marquer vendu",()=>changeListing(l,"sold")));
-        mine.append(row);
-      }
       status("marketSellStatus","");
-    }catch(e){if(gen===generation)status("marketSellStatus",e.message);}
+    }
+    const byIssue=new Map(listings.map(l=>[l.issue_key,l]));
+    const fragment=document.createDocumentFragment();
+    for(const key of sellerCatalog($("marketSellYear").value)){
+      const c=card(key),l=byIssue.get(key);
+      if(l){
+        const inProgress=["available","reserved"].includes(l.status);
+        c.classList.add(inProgress?"market-in-progress":"market-sold");
+        c.append(node("strong",labels[l.status],"market-listing-status"),node("span",euro(l.price_cents),"market-price"),stars(l.condition),node("small","État : "+l.condition+"/10"));
+        if(inProgress)c.append(button("Marquer vendu",()=>changeListing(l,"sold")));
+        else c.append(button("Vendre un autre exemplaire",()=>sellDialog(key)));
+        c.append(button("Supprimer l’annonce",()=>changeListing(l,"delete"),true));
+      }else c.append(button("Vendre",()=>sellDialog(key)));
+      fragment.append(c);
+    }
+    grid.append(fragment);
   }
   async function changeListing(l,action){
     if(!confirm(action==="delete"?"Supprimer cette annonce ? Elle ne sera plus visible et les demandes ouvertes seront annulées. Ton numéro restera dans ta collection.":"Confirmer que la vente est déjà terminée ? Cela ne réalise aucun paiement et ne modifie pas ta collection."))return;
-    try{await api("/listings/"+l.id,"PATCH",{action});await sellView();if(action==="delete")status("marketSellStatus","Annonce supprimée.");}catch(e){status("marketSellStatus",e.message);}
+    try{await api("/listings/"+l.id,"PATCH",{action});await sellView();status("marketSellStatus",action==="delete"?"Annonce supprimée.":"Exemplaire marqué comme vendu.");}catch(e){status("marketSellStatus",e.message);}
   }
   function sellDialog(key){
     if(!requireAccount())return;openModal("Mettre en vente — "+title(key));
@@ -78,10 +81,10 @@
     let condition=0;
     for(let i=1;i<=10;i++){const l=node("label"),r=node("input"),star=node("span","☆");r.type="radio";r.name="condition";r.value=i;r.required=true;r.setAttribute("aria-label",i+" sur 10");r.onchange=()=>{condition=i;[...rating.querySelectorAll("span")].forEach((x,j)=>x.textContent=j<i?"★":"☆");ratingText.textContent=i+" / 10";};l.append(r,star);rating.append(l);}
     const msg=node("p","","market-status"),submit=node("button","Publier l’annonce");submit.type="submit";
-    form.append(priceLabel,legend,rating,ratingText,node("p","La couverture affichée est celle des archives, et non une photo de ton exemplaire.","market-note"),submit,msg);
+    form.append(priceLabel,legend,rating,ratingText,node("p","En publiant, tu confirmes posséder cet exemplaire. La couverture affichée vient des archives. Ta collection personnelle ne sera pas modifiée.","market-note"),submit,msg);
     form.onsubmit=async e=>{e.preventDefault();if(!condition)return;const value=Math.round(Number(price.value)*100);
       submit.disabled=true;msg.textContent="Publication…";
-      try{if(accountSyncPromise)await accountSyncPromise.catch(()=>{});await api("/listings","POST",{issue_key:key,price_cents:value,condition});closeModal();await sellView();status("marketSellStatus","Annonce publiée.");}
+      try{if(accountSyncPromise)await accountSyncPromise.catch(()=>{});await api("/listings","POST",{issue_key:key,price_cents:value,condition,declares_ownership:true});closeModal();await sellView();status("marketSellStatus","Annonce publiée.");}
       catch(e){notifyError(msg,e);}finally{submit.disabled=false;}};
     content.append(form);
   }
@@ -157,7 +160,7 @@
   for(const select of [$("marketSellYear"),$("marketBuyYear")])for(const p of pages){const opt=node("option",String(p.year));opt.value=p.year;select.append(opt);}
   // L’affichage suit la navigation et toute connexion/déconnexion existante.
   const originalShow=showView;
-  showView=function(v){if(role==="seller"&&(v==="collection"||v==="info"))v="owned";closeModal();originalShow(v);if(v==="marketSell")sellView();else if(v==="marketBuy")buyView();else if(v==="marketRequests")requestView();else generation++;};
+  showView=function(v){if(role==="seller"&&["collection","info","owned"].includes(v))v="marketSell";closeModal();originalShow(v);if(v==="marketSell")sellView();else if(v==="marketBuy")buyView();else if(v==="marketRequests")requestView();else generation++;};
   const originalLoad=loadAccountCollection;
   loadAccountCollection=async function(...args){await originalLoad(...args);if(active("marketSell"))sellView();else if(active("marketRequests"))requestView();};
   const originalStatus=updateAccountStatus;

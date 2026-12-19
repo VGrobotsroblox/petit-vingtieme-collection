@@ -81,5 +81,32 @@ test("parcours vendeur / acheteur et restauration sur PostgreSQL isolé",{skip:!
     assert.equal((await req("/listings/"+relisted.data.id,1,"PATCH",{action:"delete"})).status,200);
     assert.equal((await req("/mine",1)).data.listings.length,0);
     assert.equal((await req("/requests",2)).data.requests.find(x=>x.id===order2.data.id).status,"completed");
+    // Un numéro du catalogue peut être annoncé directement, sans modifier la collection gelée.
+    const direct={issue_key:"1940-01",price_cents:6500,condition:7,declares_ownership:true};
+    assert.equal((await req("/listings",1,"POST",{...direct,declares_ownership:false})).status,409);
+    const directListing=await req("/listings",1,"POST",direct);
+    assert.equal(directListing.status,200,JSON.stringify(directListing.data));
+    assert.deepEqual((await pool.query("SELECT owned_issues FROM collections WHERE user_id=1")).rows[0].owned_issues,["1938-51"]);
+    assert.equal((await req("/listings?year=1940&number=1")).data.listings.length,1);
+    // La déclaration est sauvegardée et restaurée, même pour les annonces indépendantes.
+    const directSnapshot=await exportMarket(pool);
+    assert.equal(directSnapshot.market_listings.find(x=>x.id===directListing.data.id).declared_ownership,true);
+    await pool.query("TRUNCATE market_messages,market_requests,market_listings");
+    await restoreMarket(pool,directSnapshot);
+    const dreq=await req("/listings/"+directListing.data.id+"/request",2,"POST",{});
+    assert.equal(dreq.status,200);
+    assert.equal((await req("/requests/"+dreq.data.id,1,"PATCH",{action:"accept"})).status,200);
+    assert.equal((await req("/mine",1)).data.listings[0].status,"reserved");
+    assert.equal((await req("/listings/"+directListing.data.id,1,"PATCH",{action:"sold"})).status,200);
+    assert.equal((await req("/mine",1)).data.listings[0].status,"sold");
+    const again=await req("/listings",1,"POST",direct);
+    assert.equal(again.status,200);
+    const mine=(await req("/mine",1)).data.listings;
+    assert.equal(mine.length,1);assert.equal(mine[0].id,again.data.id);assert.equal(mine[0].status,"available");
+    const pendingAgain=await req("/listings/"+again.data.id+"/request",3,"POST",{});
+    assert.equal(pendingAgain.status,200);
+    assert.equal((await req("/listings/"+again.data.id,1,"PATCH",{action:"sold"})).status,200);
+    assert.equal((await req("/requests",3)).data.requests.find(x=>x.id===pendingAgain.data.id).status,"declined");
+
   }finally{await new Promise(resolve=>server.close(resolve));await pool.end();}
 });

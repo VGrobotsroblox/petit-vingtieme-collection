@@ -58,3 +58,18 @@ body.dark-theme .market-stars{color:#e7bf6b}
 body.page-locked .owned-select{cursor:default}
 #accountRecover{width:100%;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:5px;background:var(--paper);color:var(--ink);cursor:pointer}
 .market-seller-mode #owned .info-kicker{display:none}
+.market-legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font:600 13px Arial,sans-serif}
+.market-legend span{display:inline-flex;align-items:center;gap:7px}
+.market-legend-swatch{display:inline-block;width:15px;height:15px;border:3px solid;border-radius:4px}
+.market-legend-swatch.blue{border-color:#2563eb}.market-legend-swatch.green{border-color:#27834a}
+.market-card.market-in-progress{border:3px solid #2563eb;background:#edf4ff;color:#17251f}
+.market-card.market-sold{border:3px solid #27834a;background:#edf8ef;color:#17251f}
+.market-in-progress .market-listing-status{color:#174cbe}.market-sold .market-listing-status{color:#21683a}
+.market-card .market-listing-status{font:700 13px Arial,sans-serif}
+.market-card.market-in-progress button.secondary,.market-card.market-sold button.secondary{background:#fff;color:#17251f;border-color:#a9b5b3}
+.market-card .market-stars{font-size:15px;letter-spacing:0}
+body.dark-theme .market-card.market-in-progress{background:#172d4b;color:#f0f5ff;border-color:#5593ff}
+body.dark-theme .market-card.market-sold{background:#1b3c2b;color:#effaf1;border-color:#57bd76}
+body.dark-theme .market-in-progress .market-listing-status{color:#a7c7ff}
+body.dark-theme .market-sold .market-listing-status{color:#a5e7b5}
+@media(max-width:600px){.market-card .market-stars{font-size:13px}.market-legend{gap:9px;font-size:12px}}

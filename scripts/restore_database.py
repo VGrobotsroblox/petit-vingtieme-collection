@@ -78,6 +78,7 @@ def main():
                 status TEXT NOT NULL DEFAULT 'available' CHECK(status IN ('available','reserved','withdrawn','sold')),
                 created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
             )""")
+            cur.execute("ALTER TABLE market_listings ADD COLUMN IF NOT EXISTS declared_ownership BOOLEAN NOT NULL DEFAULT FALSE")
             cur.execute("CREATE UNIQUE INDEX IF NOT EXISTS market_active_issue ON market_listings(seller_id,issue_key) WHERE status IN ('available','reserved')")
             cur.execute("""CREATE TABLE IF NOT EXISTS market_requests (
                 id UUID PRIMARY KEY, listing_id UUID NOT NULL REFERENCES market_listings(id) ON DELETE CASCADE,
@@ -120,7 +121,7 @@ def main():
                     (row["user_id"], Jsonb(row["owned_issues"]), Jsonb(row["issue_details"]), row["updated_at"]),
                 )
             for row in marketplace[0]:
-                cur.execute("INSERT INTO market_listings(id,seller_id,issue_key,price_cents,condition,status,created_at) VALUES(%s,%s,%s,%s,%s,%s,%s)", tuple(row[k] for k in ("id","seller_id","issue_key","price_cents","condition","status","created_at")))
+                cur.execute("INSERT INTO market_listings(id,seller_id,issue_key,price_cents,condition,status,created_at,declared_ownership) VALUES(%s,%s,%s,%s,%s,%s,%s,%s)", tuple(row[k] for k in ("id","seller_id","issue_key","price_cents","condition","status","created_at")) + (row.get("declared_ownership",False),))
             for row in marketplace[1]:
                 cur.execute("INSERT INTO market_requests(id,listing_id,buyer_id,status,created_at) VALUES(%s,%s,%s,%s,%s)", tuple(row[k] for k in ("id","listing_id","buyer_id","status","created_at")))
             for row in marketplace[2]:
