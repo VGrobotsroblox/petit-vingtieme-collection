@@ -52,7 +52,7 @@
       if(!data.listings.length)mine.append(node("p","Aucune annonce créée."));
       for(const l of data.listings){
         const row=node("div",undefined,"market-row"),desc=node("div");desc.append(node("strong",title(l.issue_key)),node("span",euro(l.price_cents)+" · "+l.condition+"/10 · "+labels[l.status]));row.append(desc);
-        if(["available","reserved"].includes(l.status))row.append(button("Retirer",()=>changeListing(l,"withdraw"),true));
+        if(["available","reserved","sold"].includes(l.status))row.append(button("Supprimer l’annonce",()=>changeListing(l,"delete"),true));
         if(l.status==="reserved")row.append(button("Marquer vendu",()=>changeListing(l,"sold")));
         mine.append(row);
       }
@@ -60,8 +60,8 @@
     }catch(e){if(gen===generation)status("marketSellStatus",e.message);}
   }
   async function changeListing(l,action){
-    if(!confirm(action==="withdraw"?"Retirer cette annonce et fermer les demandes ?":"Confirmer que la vente est déjà terminée ? Cela ne réalise aucun paiement et ne modifie pas ta collection."))return;
-    try{await api("/listings/"+l.id,"PATCH",{action});await sellView();}catch(e){status("marketSellStatus",e.message);}
+    if(!confirm(action==="delete"?"Supprimer cette annonce ? Elle ne sera plus visible et les demandes ouvertes seront annulées. Ton numéro restera dans ta collection.":"Confirmer que la vente est déjà terminée ? Cela ne réalise aucun paiement et ne modifie pas ta collection."))return;
+    try{await api("/listings/"+l.id,"PATCH",{action});await sellView();if(action==="delete")status("marketSellStatus","Annonce supprimée.");}catch(e){status("marketSellStatus",e.message);}
   }
   function sellDialog(key){
     if(!requireAccount())return;openModal("Mettre en vente — "+title(key));
