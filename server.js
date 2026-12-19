@@ -190,7 +190,7 @@ app.post("/api/login",authLimit,async(req,res,next)=>{
 });
 app.get("/api/me",auth,(req,res)=>res.json({user:req.user}));
 app.get("/api/collection",auth,async(req,res,next)=>{
- try{const r=await pool.query("SELECT owned_issues,issue_details FROM collections WHERE user_id=$1",[req.user.id]);res.json(r.rows[0]||{owned_issues:[],issue_details:{}})}catch(e){next(e)}
+ try{const r=await pool.query("SELECT owned_issues,issue_details FROM collections WHERE user_id=$1",[req.user.id]);res.json({...r.rows[0]||{owned_issues:[],issue_details:{}},collection_frozen:Boolean(req.user.collection_frozen)})}catch(e){next(e)}
 });
 app.put("/api/collection",auth,async(req,res,next)=>{
  try{
