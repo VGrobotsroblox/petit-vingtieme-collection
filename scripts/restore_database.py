@@ -37,6 +37,12 @@ def main():
     if len(users) > 100000 or len(sessions) > 500000 or len(collections) > 100000:
         raise SystemExit("La sauvegarde dépasse les limites de sécurité.")
 
+    market_names = ("market_listings", "market_requests", "market_messages")
+    marketplace = [tables.get(name, []) for name in market_names]
+    suggestions = tables.get("site_suggestions", [])
+    if not all(isinstance(value, list) for value in (*marketplace, suggestions)):
+        raise SystemExit("Une table de la sauvegarde est invalide.")
+
     with psycopg.connect(database_url) as conn:
         with conn.cursor() as cur:
             cur.execute("""
@@ -62,14 +68,46 @@ def main():
                   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
                 )
             """)
-            cur.execute("SELECT (SELECT count(*) FROM users), (SELECT count(*) FROM sessions), (SELECT count(*) FROM collections)")
+            cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(16) NOT NULL DEFAULT 'user'")
+            cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS status VARCHAR(16) NOT NULL DEFAULT 'active'")
+            cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS collection_frozen BOOLEAN NOT NULL DEFAULT FALSE")
+            cur.execute("""CREATE TABLE IF NOT EXISTS market_listings (
+                id UUID PRIMARY KEY, seller_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                issue_key VARCHAR(7) NOT NULL, price_cents INTEGER NOT NULL CHECK(price_cents BETWEEN 1 AND 100000000),
+                condition INTEGER NOT NULL CHECK(condition BETWEEN 1 AND 10),
+                status TEXT NOT NULL DEFAULT 'available' CHECK(status IN ('available','reserved','withdrawn','sold')),
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            )""")
+            cur.execute("CREATE UNIQUE INDEX IF NOT EXISTS market_active_issue ON market_listings(seller_id,issue_key) WHERE status IN ('available','reserved')")
+            cur.execute("""CREATE TABLE IF NOT EXISTS market_requests (
+                id UUID PRIMARY KEY, listing_id UUID NOT NULL REFERENCES market_listings(id) ON DELETE CASCADE,
+                buyer_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','accepted','declined','cancelled','completed')),
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            )""")
+            cur.execute("CREATE UNIQUE INDEX IF NOT EXISTS market_active_request ON market_requests(listing_id,buyer_id) WHERE status IN ('pending','accepted')")
+            cur.execute("CREATE UNIQUE INDEX IF NOT EXISTS market_accepted_request ON market_requests(listing_id) WHERE status='accepted'")
+            cur.execute("""CREATE TABLE IF NOT EXISTS market_messages(
+                id UUID PRIMARY KEY, request_id UUID NOT NULL REFERENCES market_requests(id) ON DELETE CASCADE,
+                sender_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                phrase TEXT NOT NULL CHECK(phrase IN ('available','condition','original','complete','yes','no','good','checking','thanks','interested','not_interested')),
+                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            )""")
+            cur.execute("""CREATE TABLE IF NOT EXISTS site_suggestions(
+                id BIGSERIAL PRIMARY KEY, message TEXT NOT NULL,
+                user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,
+                author_name VARCHAR(80),status VARCHAR(16) NOT NULL DEFAULT 'pending',
+                admin_comment TEXT NOT NULL DEFAULT '', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            )""")
+            cur.execute("SELECT (SELECT count(*) FROM users), (SELECT count(*) FROM sessions), (SELECT count(*) FROM collections), (SELECT count(*) FROM market_listings), (SELECT count(*) FROM market_requests), (SELECT count(*) FROM market_messages), (SELECT count(*) FROM site_suggestions)")
             if any(cur.fetchone()):
                 raise SystemExit("Restauration refusée : la base cible n'est pas vide. Rien n'a été remplacé.")
 
             for row in users:
                 cur.execute(
-                    "INSERT INTO users(id,username,password_hash,created_at) VALUES(%s,%s,%s,%s)",
-                    (row["id"], row["username"], row["password_hash"], row["created_at"]),
+                    "INSERT INTO users(id,username,password_hash,role,status,collection_frozen,created_at) VALUES(%s,%s,%s,%s,%s,%s,%s)",
+                    (row["id"], row["username"], row["password_hash"], row.get("role","user"), row.get("status","active"), row.get("collection_frozen",False), row["created_at"]),
                 )
             for row in sessions:
                 cur.execute(
@@ -81,10 +119,20 @@ def main():
                     "INSERT INTO collections(user_id,owned_issues,issue_details,updated_at) VALUES(%s,%s,%s,%s)",
                     (row["user_id"], Jsonb(row["owned_issues"]), Jsonb(row["issue_details"]), row["updated_at"]),
                 )
+            for row in marketplace[0]:
+                cur.execute("INSERT INTO market_listings(id,seller_id,issue_key,price_cents,condition,status,created_at) VALUES(%s,%s,%s,%s,%s,%s,%s)", tuple(row[k] for k in ("id","seller_id","issue_key","price_cents","condition","status","created_at")))
+            for row in marketplace[1]:
+                cur.execute("INSERT INTO market_requests(id,listing_id,buyer_id,status,created_at) VALUES(%s,%s,%s,%s,%s)", tuple(row[k] for k in ("id","listing_id","buyer_id","status","created_at")))
+            for row in marketplace[2]:
+                cur.execute("INSERT INTO market_messages(id,request_id,sender_id,phrase,created_at) VALUES(%s,%s,%s,%s,%s)", tuple(row[k] for k in ("id","request_id","sender_id","phrase","created_at")))
+            for row in suggestions:
+                cur.execute("INSERT INTO site_suggestions(id,message,user_id,author_name,status,admin_comment,created_at,updated_at) VALUES(%s,%s,%s,%s,%s,%s,%s,%s)", tuple(row[k] for k in ("id","message","user_id","author_name","status","admin_comment","created_at","updated_at")))
+            if suggestions:
+                cur.execute("SELECT setval(pg_get_serial_sequence('site_suggestions','id'), (SELECT max(id) FROM site_suggestions))")
             if users:
                 cur.execute("SELECT setval(pg_get_serial_sequence('users','id'), (SELECT max(id) FROM users))")
         conn.commit()
-    print(f"Restauration de test terminée : {len(users)} comptes, {len(sessions)} sessions, {len(collections)} collections.")
+    print(f"Restauration de test terminée : {len(users)} comptes, {len(sessions)} sessions, {len(collections)} collections, {len(marketplace[0])} annonces, {len(marketplace[1])} demandes, {len(marketplace[2])} messages et {len(suggestions)} suggestions.")
 
 
 if __name__ == "__main__":

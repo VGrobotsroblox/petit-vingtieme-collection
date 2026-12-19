@@ -15,6 +15,22 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: pv_test
+          POSTGRES_PASSWORD: local_test_only
+          POSTGRES_DB: pv_market_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pv_test -d pv_market_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      PV_MARKET_TEST_DATABASE_URL: postgresql://pv_test:local_test_only@127.0.0.1:5432/pv_market_test
     steps:
       - name: Récupérer le code
         uses: actions/checkout@v4
@@ -24,7 +40,7 @@ jobs:
           node-version: 22
       - name: Installer les dépendances
         run: npm install
-      - name: Tester les validations de collection
+      - name: Tester la collection et le marché sur une base isolée
         run: npm test
       - name: Vérifier la syntaxe Python du script de restauration
         run: python -m py_compile scripts/restore_database.py
