@@ -69,7 +69,7 @@
     grid.append(fragment);
   }
   async function changeListing(l,action){
-    if(!confirm(action==="delete"?"Supprimer cette annonce ? Elle ne sera plus visible et les demandes ouvertes seront annulées. Ton numéro restera dans ta collection.":"Confirmer que la vente est déjà terminée ? Cela ne réalise aucun paiement et ne modifie pas ta collection."))return;
+    if(!PVLanguage.confirm(action==="delete"?"Supprimer cette annonce ? Elle ne sera plus visible et les demandes ouvertes seront annulées. Ton numéro restera dans ta collection.":"Confirmer que la vente est déjà terminée ? Cela ne réalise aucun paiement et ne modifie pas ta collection."))return;
     try{await api("/listings/"+l.id,"PATCH",{action});await sellView();status("marketSellStatus",action==="delete"?"Annonce supprimée.":"Exemplaire marqué comme vendu.");}catch(e){status("marketSellStatus",e.message);}
   }
   function sellDialog(key){
@@ -127,7 +127,7 @@
     }catch(e){if(gen===generation)status("marketRequestStatus",e.message);}
   }
   async function updateRequest(r,action){
-    if(!confirm(action==="accept"?"Réserver ce numéro pour cette demande ? Aucun paiement ne sera effectué.":action==="report"?"Signaler cette conversation à l’administration et la fermer ?":"Fermer cette demande ?"))return;
+    if(!PVLanguage.confirm(action==="accept"?"Réserver ce numéro pour cette demande ? Aucun paiement ne sera effectué.":action==="report"?"Signaler cette conversation à l’administration et la fermer ?":"Fermer cette demande ?"))return;
     try{await api("/requests/"+r.id,"PATCH",{action});await requestView();}catch(e){status("marketRequestStatus",e.message);}
   }
   async function openChat(id){
