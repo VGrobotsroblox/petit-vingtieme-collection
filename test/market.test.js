@@ -64,8 +64,22 @@ test("parcours vendeur / acheteur et restauration sur PostgreSQL isolé",{skip:!
     assert.equal((await req("/requests/"+r,2,"PATCH",{action:"cancel"})).status,200);
     assert.equal((await req("/listings")).data.listings.length,1);
     assert.equal((await req("/requests/"+r+"/messages",2,"POST",{phrase:"thanks"})).status,409);
-    assert.equal((await req("/listings/"+id,3,"PATCH",{action:"withdraw"})).status,404);
-    assert.equal((await req("/listings/"+id,1,"PATCH",{action:"withdraw"})).status,200);
+    assert.equal((await req("/listings/"+id,3,"PATCH",{action:"delete"})).status,404);
+    assert.equal((await req("/mine",1)).data.listings.length,1);
+    const pending=await req("/listings/"+id+"/request",3,"POST",{});
+    assert.equal(pending.status,200);
+    assert.equal((await req("/requests/"+pending.data.id,1,"PATCH",{action:"accept"})).status,200);
+    assert.equal((await req("/listings/"+id,1,"PATCH",{action:"delete"})).status,200);
     assert.equal((await req("/listings")).data.listings.length,0);
+    assert.equal((await req("/mine",1)).data.listings.length,0);
+    assert.equal((await req("/requests",3)).data.requests[0].status,"cancelled");
+    assert.deepEqual((await pool.query("SELECT owned_issues FROM collections WHERE user_id=1")).rows[0].owned_issues,["1938-51"]);
+    const relisted=await req("/listings",1,"POST",good);assert.equal(relisted.status,200);
+    const order2=await req("/listings/"+relisted.data.id+"/request",2,"POST",{});
+    assert.equal((await req("/requests/"+order2.data.id,1,"PATCH",{action:"accept"})).status,200);
+    assert.equal((await req("/listings/"+relisted.data.id,1,"PATCH",{action:"sold"})).status,200);
+    assert.equal((await req("/listings/"+relisted.data.id,1,"PATCH",{action:"delete"})).status,200);
+    assert.equal((await req("/mine",1)).data.listings.length,0);
+    assert.equal((await req("/requests",2)).data.requests.find(x=>x.id===order2.data.id).status,"completed");
   }finally{await new Promise(resolve=>server.close(resolve));await pool.end();}
 });
