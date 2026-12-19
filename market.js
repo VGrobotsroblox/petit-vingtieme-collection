@@ -75,7 +75,7 @@
     form.append(priceLabel,legend,rating,ratingText,node("p","La couverture affichée est celle des archives, et non une photo de ton exemplaire.","market-note"),submit,msg);
     form.onsubmit=async e=>{e.preventDefault();if(!condition)return;const value=Math.round(Number(price.value)*100);
       submit.disabled=true;msg.textContent="Publication…";
-      try{if(accountSyncPromise)await accountSyncPromise;await api("/listings","POST",{issue_key:key,price_cents:value,condition});closeModal();await sellView();status("marketSellStatus","Annonce publiée.");}
+      try{if(accountSyncPromise)await accountSyncPromise.catch(()=>{});await api("/listings","POST",{issue_key:key,price_cents:value,condition});closeModal();await sellView();status("marketSellStatus","Annonce publiée.");}
       catch(e){notifyError(msg,e);}finally{submit.disabled=false;}};
     content.append(form);
   }
