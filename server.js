@@ -4,6 +4,7 @@ const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
 const rateLimit = require("express-rate-limit");
 const { validateCollectionPayload } = require("./lib/collection");
+const market = require("./lib/market");
 const app = express();
 app.set("trust proxy", 1);
 app.use(express.json({limit:"100kb"}));
@@ -61,6 +62,7 @@ async function init(){
   ip_hash TEXT PRIMARY KEY, failed_attempts INTEGER NOT NULL DEFAULT 0,
   window_started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), blocked_until TIMESTAMPTZ
  )`);
+ await market.initMarket(pool);
  // Le code est fourni uniquement par une variable privée Render, jamais par le site public.
  const configuredCode=String(process.env.ADMIN_CODE||"");
  if(/^\d{6}$/.test(configuredCode)){
@@ -80,6 +82,12 @@ async function init(){
  }else{
   console.warn("Code administrateur non configuré : définir ADMIN_CODE (6 chiffres) dans les variables privées Render.");
  }
+}
+
+async function restoreSuggestions(client,tables){
+ if(!Array.isArray(tables.site_suggestions))return;
+ for(const x of tables.site_suggestions)await client.query("INSERT INTO site_suggestions(id,message,user_id,author_name,status,admin_comment,created_at,updated_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",[x.id,x.message,x.user_id,x.author_name,x.status,x.admin_comment,x.created_at,x.updated_at]);
+ await client.query("SELECT setval(pg_get_serial_sequence('site_suggestions','id'),GREATEST(COALESCE((SELECT MAX(id) FROM site_suggestions),1),1),true)");
 }
 
 // Accès Dropbox réservé aux routes administrateur. Les identifiants restent dans les variables privées Render.
@@ -118,6 +126,7 @@ function adminOnly(req,res,next){
  if(req.user?.role!=="admin") return res.status(403).json({error:"Accès administrateur réservé."});
  next();
 }
+market.routes(app,pool,auth,rateLimit({windowMs:60*1000,max:30,standardHeaders:true,legacyHeaders:false}));
 app.get("/api/health",async(req,res)=>{try{if(!dbUrl)return res.status(503).json({ok:false,database:false});await pool.query("SELECT 1");res.json({ok:true,database:true});}catch(e){res.status(503).json({ok:false,database:false});}});
 app.post("/api/register",authLimit,async(req,res,next)=>{
  try{
@@ -188,7 +197,13 @@ app.put("/api/collection",auth,async(req,res,next)=>{
   if(req.user.collection_frozen) return res.status(403).json({error:"Les modifications de cette collection sont temporairement bloquées."});
   const validation=validateCollectionPayload(req.body);
   if(!validation.ok) return res.status(400).json({error:validation.error});
-  await pool.query("INSERT INTO collections(user_id,owned_issues,issue_details,updated_at) VALUES($1,$2::jsonb,$3::jsonb,NOW()) ON CONFLICT(user_id) DO UPDATE SET owned_issues=EXCLUDED.owned_issues,issue_details=EXCLUDED.issue_details,updated_at=NOW()",[req.user.id,JSON.stringify(validation.owned),JSON.stringify(validation.details)]);
+  const client=await pool.connect();
+  try{
+   await client.query("BEGIN");
+   await client.query("INSERT INTO collections(user_id,owned_issues,issue_details,updated_at) VALUES($1,$2::jsonb,$3::jsonb,NOW()) ON CONFLICT(user_id) DO UPDATE SET owned_issues=EXCLUDED.owned_issues,issue_details=EXCLUDED.issue_details,updated_at=NOW()",[req.user.id,JSON.stringify(validation.owned),JSON.stringify(validation.details)]);
+   await client.query("WITH withdrawn AS (UPDATE market_listings SET status='withdrawn' WHERE seller_id=$1 AND status IN ('available','reserved') AND NOT ($2::jsonb ? issue_key) RETURNING id) UPDATE market_requests SET status='cancelled' WHERE listing_id IN (SELECT id FROM withdrawn) AND status IN ('pending','accepted')",[req.user.id,JSON.stringify(validation.owned)]);
+   await client.query("COMMIT");
+  }catch(e){await client.query("ROLLBACK");throw e;}finally{client.release();}
   res.json({ok:true});
  }catch(e){next(e)}
 });
@@ -278,7 +293,14 @@ app.patch("/api/admin/users/:id",auth,adminOnly,async(req,res,next)=>{
 });
 app.delete("/api/admin/users/:id",auth,adminOnly,async(req,res,next)=>{
  try{
-  const removed=await pool.query("DELETE FROM users WHERE id=$1 AND role='user' RETURNING id",[req.params.id]);
+  const client=await pool.connect();
+  let removed;
+  try{
+   await client.query("BEGIN");
+   await client.query("UPDATE market_listings SET status='available' WHERE status='reserved' AND id IN (SELECT listing_id FROM market_requests WHERE buyer_id=$1 AND status='accepted')",[req.params.id]);
+   removed=await client.query("DELETE FROM users WHERE id=$1 AND role='user' RETURNING id",[req.params.id]);
+   await client.query("COMMIT");
+  }catch(e){await client.query("ROLLBACK");throw e;}finally{client.release();}
   if(!removed.rowCount)return res.status(404).json({error:"Compte introuvable."});
   res.json({ok:true});
  }catch(e){next(e)}
@@ -321,11 +343,15 @@ app.post("/api/admin/backups/restore",auth,adminOnly,async(req,res,next)=>{
    await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS collection_frozen BOOLEAN NOT NULL DEFAULT FALSE");
    await client.query(`CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,expires_at TIMESTAMPTZ NOT NULL)`);
    await client.query(`CREATE TABLE IF NOT EXISTS collections(user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,owned_issues JSONB NOT NULL DEFAULT '[]'::jsonb,issue_details JSONB NOT NULL DEFAULT '{}'::jsonb,updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
-   const counts=await client.query("SELECT (SELECT COUNT(*) FROM users)::int AS users,(SELECT COUNT(*) FROM sessions)::int AS sessions,(SELECT COUNT(*) FROM collections)::int AS collections");
-   if(counts.rows[0].users||counts.rows[0].sessions||counts.rows[0].collections)throw new Error("La base de test n'est pas vide. Aucune donnée n'a été remplacée.");
+   await market.initMarket(client);
+   await client.query(`CREATE TABLE IF NOT EXISTS site_suggestions(id BIGSERIAL PRIMARY KEY,message TEXT NOT NULL,user_id BIGINT REFERENCES users(id) ON DELETE SET NULL,author_name VARCHAR(80),status VARCHAR(16) NOT NULL DEFAULT 'pending',admin_comment TEXT NOT NULL DEFAULT '',created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())`);
+   const counts=await client.query("SELECT (SELECT COUNT(*) FROM users)::int AS users,(SELECT COUNT(*) FROM sessions)::int AS sessions,(SELECT COUNT(*) FROM collections)::int AS collections,(SELECT COUNT(*) FROM site_suggestions)::int AS suggestions");
+   if(counts.rows[0].users||counts.rows[0].sessions||counts.rows[0].collections||counts.rows[0].suggestions)throw new Error("La base de test n'est pas vide. Aucune donnée n'a été remplacée.");
    for(const u of backup.tables.users)await client.query("INSERT INTO users(id,username,password_hash,role,status,collection_frozen,created_at) VALUES($1,$2,$3,$4,$5,$6,$7)",[u.id,u.username,u.password_hash,u.role||"user",u.status||"active",Boolean(u.collection_frozen),u.created_at]);
    for(const c of backup.tables.collections)await client.query("INSERT INTO collections(user_id,owned_issues,issue_details,updated_at) VALUES($1,$2::jsonb,$3::jsonb,$4)",[c.user_id,JSON.stringify(c.owned_issues||[]),JSON.stringify(c.issue_details||{}),c.updated_at]);
    for(const x of backup.tables.sessions)await client.query("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES($1,$2,$3)",[x.token_hash,x.user_id,x.expires_at]);
+   await market.restoreMarket(client,backup.tables);
+   await restoreSuggestions(client,backup.tables);
    await client.query("SELECT setval(pg_get_serial_sequence('users','id'),GREATEST(COALESCE((SELECT MAX(id) FROM users),1),1),true)");
    await client.query("COMMIT");
   }catch(error){await client.query("ROLLBACK");throw error;}finally{client.release();}
@@ -347,7 +373,7 @@ app.post("/api/admin/backups/restore-production",auth,adminOnly,async(req,res,ne
   const currentUsers=await client.query("SELECT id,username,password_hash,role,status,collection_frozen,created_at FROM users ORDER BY id");
   const currentSessions=await client.query("SELECT token_hash,user_id,expires_at FROM sessions ORDER BY user_id");
   const currentCollections=await client.query("SELECT user_id,owned_issues,issue_details,updated_at FROM collections ORDER BY user_id");
-  const safetySnapshot={format:"petit-vingtieme-postgres-json-v1",created_at:new Date().toISOString(),source:"petit-vingtieme-pre-restore-production",tables:{users:currentUsers.rows,sessions:currentSessions.rows,collections:currentCollections.rows}};
+  const safetySnapshot={format:"petit-vingtieme-postgres-json-v1",created_at:new Date().toISOString(),source:"petit-vingtieme-pre-restore-production",tables:{users:currentUsers.rows,sessions:currentSessions.rows,collections:currentCollections.rows,...await market.exportMarket(client),site_suggestions:(await client.query("SELECT * FROM site_suggestions ORDER BY id")).rows}};
   await client.query("COMMIT");
   const stamp=new Date().toISOString().replace(/[:.]/g,"-");
   const safetyPath="/PetitVingtiemeBackups/database/pre-restore-"+stamp+".json";
@@ -358,6 +384,7 @@ app.post("/api/admin/backups/restore-production",auth,adminOnly,async(req,res,ne
   if(!download.ok)throw new Error("Impossible de télécharger cette sauvegarde. La base du site n'a pas été modifiée.");
   const backup=JSON.parse(await download.text()),tables=backup&&backup.tables;
   if(backup.format!=="petit-vingtieme-postgres-json-v1"||!tables||!Array.isArray(tables.users)||!Array.isArray(tables.sessions)||!Array.isArray(tables.collections))return res.status(400).json({error:"Format de sauvegarde non reconnu. La base du site n'a pas été modifiée."});
+  if((!market.hasMarketSnapshot(tables)&&market.hasMarketData(safetySnapshot.tables))||(!Array.isArray(tables.site_suggestions)&&safetySnapshot.tables.site_suggestions.length))return res.status(409).json({error:"Cette ancienne sauvegarde ne contient pas les annonces, échanges ou suggestions. Restauration annulée pour éviter leur perte."});
   if(tables.users.length>10000||tables.sessions.length>100000||tables.collections.length>10000)return res.status(400).json({error:"Cette sauvegarde dépasse les limites de sécurité."});
   const adminRows=currentUsers.rows.filter(u=>u.role==="admin");
   if(!adminRows.length)return res.status(409).json({error:"Compte administrateur actuel introuvable. Restauration annulée."});
@@ -372,6 +399,8 @@ app.post("/api/admin/backups/restore-production",auth,adminOnly,async(req,res,ne
    for(const c of tables.collections){if(backupIds.has(String(c.user_id)))await client.query("INSERT INTO collections(user_id,owned_issues,issue_details,updated_at) VALUES($1,$2::jsonb,$3::jsonb,$4)",[c.user_id,JSON.stringify(c.owned_issues||[]),JSON.stringify(c.issue_details||{}),c.updated_at]);}
    await client.query("INSERT INTO users(id,username,password_hash,role,status,collection_frozen,created_at) VALUES($1,$2,$3,'admin',$4,$5,$6)",[primaryAdmin.id,primaryAdmin.username,primaryAdmin.password_hash,primaryAdmin.status||"active",Boolean(primaryAdmin.collection_frozen),primaryAdmin.created_at]);
    if(adminCollection)await client.query("INSERT INTO collections(user_id,owned_issues,issue_details,updated_at) VALUES($1,$2::jsonb,$3::jsonb,$4)",[adminCollection.user_id,JSON.stringify(adminCollection.owned_issues||[]),JSON.stringify(adminCollection.issue_details||{}),adminCollection.updated_at]);
+   await market.restoreMarket(client,tables);
+   await restoreSuggestions(client,tables);
    await client.query("SELECT setval(pg_get_serial_sequence('users','id'),GREATEST(COALESCE((SELECT MAX(id) FROM users),1),1),true)");
    // Les anciennes sessions ne sont pas réactivées : tous les utilisateurs devront se reconnecter.
    await client.query("COMMIT");
@@ -412,7 +441,7 @@ app.get("/internal/backup", async (req,res,next) => {
    const users=await client.query("SELECT id,username,password_hash,role,status,collection_frozen,created_at FROM users ORDER BY id");
    const sessions=await client.query("SELECT token_hash,user_id,expires_at FROM sessions ORDER BY user_id");
    const collections=await client.query("SELECT user_id,owned_issues,issue_details,updated_at FROM collections ORDER BY user_id");
-   snapshot={format:"petit-vingtieme-postgres-json-v1",created_at:new Date().toISOString(),source:"petit-vingtieme-comptes",tables:{users:users.rows,sessions:sessions.rows,collections:collections.rows}};
+   snapshot={format:"petit-vingtieme-postgres-json-v1",created_at:new Date().toISOString(),source:"petit-vingtieme-comptes",tables:{users:users.rows,sessions:sessions.rows,collections:collections.rows,...await market.exportMarket(client),site_suggestions:(await client.query("SELECT * FROM site_suggestions ORDER BY id")).rows}};
    await client.query("COMMIT");
   } catch(error) {await client.query("ROLLBACK");throw error;} finally {client.release();}
   res.setHeader("Cache-Control","no-store, private");

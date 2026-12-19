@@ -1,0 +1,69 @@
+"use strict";
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const {validateListing,PHRASES,hasMarketSnapshot,hasMarketData,initMarket,routes,exportMarket,restoreMarket}=require("../lib/market");
+test("prix en centimes et état entier de 1 à 10",()=>{
+  assert.deepEqual(validateListing({issue_key:"1938-51",price_cents:1299,condition:10}),{issue_key:"1938-51",price_cents:1299,condition:10});
+  for(const invalid of [{condition:0},{condition:11},{condition:1.5},{price_cents:-1},{price_cents:100.3},{price_cents:"200"},{issue_key:"1940-20"}]){
+    assert.equal(validateListing({issue_key:"1938-51",price_cents:1299,condition:10,...invalid}),null);
+  }
+  assert.equal(Object.hasOwn(PHRASES,"toString"),false);
+});
+test("détecte les sauvegardes dépourvues des tables du marché",()=>{
+  assert.equal(hasMarketSnapshot({users:[]}),false);
+  assert.equal(hasMarketSnapshot({market_listings:[],market_requests:[],market_messages:[]}),true);
+  assert.equal(hasMarketData({market_listings:[{}],market_requests:[],market_messages:[]}),true);
+});
+test("parcours vendeur / acheteur et restauration sur PostgreSQL isolé",{skip:!process.env.PV_MARKET_TEST_DATABASE_URL},async()=>{
+  const {Pool}=require("pg");
+  const express=require("express");
+  const pool=new Pool({connectionString:process.env.PV_MARKET_TEST_DATABASE_URL});
+  const base=(await pool.query("SELECT current_database() name")).rows[0].name;
+  assert.equal(base,"pv_market_test");
+  await pool.query("CREATE TABLE users(id BIGINT PRIMARY KEY,role TEXT DEFAULT 'user',status TEXT DEFAULT 'active')");
+  await pool.query("CREATE TABLE collections(user_id BIGINT PRIMARY KEY REFERENCES users(id),owned_issues JSONB NOT NULL)");
+  await pool.query("CREATE TABLE site_suggestions(message TEXT,user_id BIGINT,author_name TEXT)");
+  await pool.query("INSERT INTO users(id) VALUES(1),(2),(3)");
+  await pool.query("INSERT INTO collections(user_id,owned_issues) VALUES(1,'[\"1938-51\"]'),(2,'[]'),(3,'[]')");
+  await initMarket(pool);
+  const app=express();app.use(express.json());
+  const auth=(req,res,next)=>{const id=req.headers["x-test-user"];if(!id)return res.sendStatus(401);req.user={id,role:"user"};next();};
+  routes(app,pool,auth,(req,res,next)=>next());
+  app.use((err,req,res,next)=>{console.error(err);res.status(500).json({error:err.message});});
+  const server=app.listen(0,"127.0.0.1");
+  await new Promise(resolve=>server.once("listening",resolve));
+  async function req(path,user,method="GET",body){
+    const res=await fetch("http://127.0.0.1:"+server.address().port+"/api/market"+path,{method,headers:{"Content-Type":"application/json",...(user?{"x-test-user":String(user)}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+    return {status:res.status,data:await res.json().catch(()=>({}))};
+  }
+  try{
+    const good={issue_key:"1938-51",price_cents:4000,condition:8};
+    assert.equal((await req("/listings",2,"POST",good)).status,409);
+    assert.equal((await req("/listings",null,"POST",good)).status,401);
+    const created=await req("/listings",1,"POST",good);assert.equal(created.status,200,JSON.stringify(created.data));
+    const id=created.data.id;
+    assert.equal((await req("/listings",1,"POST",good)).status,409);
+    const publicData=await req("/listings?year=1938&number=51");
+    assert.equal(publicData.data.listings.length,1);assert.equal(publicData.data.listings[0].seller_id,undefined);
+    assert.equal((await req("/listings/"+id+"/request",1,"POST",{})).status,400);
+    const order=await req("/listings/"+id+"/request",2,"POST",{});assert.equal(order.status,200);
+    const r=order.data.id;
+    assert.equal((await req("/requests/"+r+"/messages",3)).status,404);
+    assert.equal((await req("/requests/"+r+"/messages",2,"POST",{phrase:"texte libre"})).status,400);
+    assert.equal((await req("/requests/"+r+"/messages",2,"POST",{phrase:"condition"})).status,200);
+    assert.equal((await req("/requests/"+r+"/messages",1)).data.messages[0].mine,false);
+    assert.equal((await req("/requests/"+r,2,"PATCH",{action:"accept"})).status,409);
+    assert.equal((await req("/requests/"+r,1,"PATCH",{action:"accept"})).status,200);
+    assert.equal((await req("/listings")).data.listings.length,0);
+    const snapshot=await exportMarket(pool);assert.equal(snapshot.market_messages.length,1);
+    await pool.query("TRUNCATE market_messages,market_requests,market_listings");
+    await restoreMarket(pool,snapshot);
+    assert.equal((await req("/requests/"+r+"/messages",2)).data.messages.length,1);
+    assert.equal((await req("/requests/"+r,2,"PATCH",{action:"cancel"})).status,200);
+    assert.equal((await req("/listings")).data.listings.length,1);
+    assert.equal((await req("/requests/"+r+"/messages",2,"POST",{phrase:"thanks"})).status,409);
+    assert.equal((await req("/listings/"+id,3,"PATCH",{action:"withdraw"})).status,404);
+    assert.equal((await req("/listings/"+id,1,"PATCH",{action:"withdraw"})).status,200);
+    assert.equal((await req("/listings")).data.listings.length,0);
+  }finally{await new Promise(resolve=>server.close(resolve));await pool.end();}
+});
