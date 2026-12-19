@@ -201,7 +201,7 @@ app.put("/api/collection",auth,async(req,res,next)=>{
   try{
    await client.query("BEGIN");
    await client.query("INSERT INTO collections(user_id,owned_issues,issue_details,updated_at) VALUES($1,$2::jsonb,$3::jsonb,NOW()) ON CONFLICT(user_id) DO UPDATE SET owned_issues=EXCLUDED.owned_issues,issue_details=EXCLUDED.issue_details,updated_at=NOW()",[req.user.id,JSON.stringify(validation.owned),JSON.stringify(validation.details)]);
-   await client.query("WITH withdrawn AS (UPDATE market_listings SET status='withdrawn' WHERE seller_id=$1 AND status IN ('available','reserved') AND NOT ($2::jsonb ? issue_key) RETURNING id) UPDATE market_requests SET status='cancelled' WHERE listing_id IN (SELECT id FROM withdrawn) AND status IN ('pending','accepted')",[req.user.id,JSON.stringify(validation.owned)]);
+   await client.query("WITH withdrawn AS (UPDATE market_listings SET status='withdrawn' WHERE seller_id=$1 AND status IN ('available','reserved') AND NOT declared_ownership AND NOT ($2::jsonb ? issue_key) RETURNING id) UPDATE market_requests SET status='cancelled' WHERE listing_id IN (SELECT id FROM withdrawn) AND status IN ('pending','accepted')",[req.user.id,JSON.stringify(validation.owned)]);
    await client.query("COMMIT");
   }catch(e){await client.query("ROLLBACK");throw e;}finally{client.release();}
   res.json({ok:true});
